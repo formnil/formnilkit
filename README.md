@@ -1,22 +1,71 @@
 # FormnilKit
 
-A Swift catalog for identifying Mac temperature sensors. Look up a key, see which component it belongs to, and check how the assignment was established. FormnilKit reads the Mac’s identity on request. Your app supplies the sensor readings.
+Map Mac temperature sensor keys to components in Swift. Your app supplies the readings. FormnilKit tells you what each key means on that Mac and how strong the evidence is.
 
-[Sensor mappings](#sensor-mappings) · [Swift package](#swift-package) · [Evidence](#evidence) · [Contributing](CONTRIBUTING.md)
+[Install](#swift-package) · [Browse by Mac](#sensor-mappings) · [Report a Mac](https://github.com/formnil/formnilkit/issues/new?template=hardware.yml) · [Evidence](#evidence)
+
+## Same key, different evidence
+
+Both of these Macs use an M2. The storage key `TH0x` has stronger evidence on the Air. Try this on any Mac, even one outside the catalog.
+
+```swift
+import FormnilKit
+
+for model in ["Mac14,2", "Mac14,7"] {
+    let mac = Machine(model: model, processor: "Apple M2")
+    if let zone = mac.sensors?.zone(for: "TH0x"), let source = mac.source(for: "TH0x") {
+        print(model, zone.rawValue, source.evidence.rawValue, source.title, separator: " · ")
+    }
+}
+```
+
+```text
+Mac14,2 · Storage · Verified · FixStat load test
+Mac14,7 · Storage · Documented · FixStat · estimated association
+```
+
+**Coverage is partial.** All current SMC maps are for MacBooks. The [M3 MacBook Air](#mac15-12-apple-m3) has GPU keys but no CPU keys. The [13-inch M1 MacBook Pro](#macbookpro17-1-apple-m1) has documented assignments only. [Request coverage for another Mac](CONTRIBUTING.md#report-a-mac-without-writing-code) with three system values. No Swift or sensor tools required.
+
+## Swift package
+
+Requires Swift 6 and macOS 14 or later. There are no external package dependencies. Add the first line to your package dependencies and the second to the consuming target’s dependencies.
+
+```swift
+.package(url: "https://github.com/formnil/formnilkit.git", exact: "0.1.0")
+.product(name: "FormnilKit", package: "formnilkit")
+```
+
+### Find verified CPU keys on this Mac
+
+A component can contain both verified and documented keys. Filter by evidence before calculating a peak. If none qualify, show an unavailable state instead of treating missing data as zero.
+
+```swift
+import FormnilKit
+
+let mac = Machine.current
+if let map = mac.sensors {
+    let keys = (map.keys[.cpu] ?? []).filter { mac.evidence(for: $0) == .verified }
+    print(keys.isEmpty ? "No verified CPU keys" : keys.sorted().joined(separator: ", "))
+} else {
+    print("No SMC map for", mac.model, mac.processor)
+}
+```
 
 ## Sensor mappings
 
-Choose a Mac below to see its SMC keys. Check **both** the model ID and processor. Even Macs with the same chip can use different keys.
+Match **both** the model ID and processor string. Run this in Terminal to see yours.
 
 ```sh
 sysctl -n hw.model machdep.cpu.brand_string
 ```
 
-**Verified** means a controlled test or named gauge supports the assignment. **Documented** means there is evidence for an association, with less certainty. A dash means there are no mapped keys in that column. Keys are case-sensitive. Keys identify probes. Core numbers cannot be inferred from their names.
+**Verified** means a controlled test or named gauge supports the assignment. **Documented** means there is evidence for an association, with less certainty. A dash means there are no mapped keys in that column. Keys are case-sensitive and identify probes. Their names cannot establish core numbers.
 
 <!-- catalog:start -->
 
 **16 configurations** · 195 verified assignments · 48 documented assignments
+
+[FixStat](THIRD_PARTY_NOTICES.md) supplies 162 of the 195 verified assignments and 43 of the 48 documented assignments. See [measurement reports](#evidence) for the remaining entries.
 
 | Mac | Processor | Model ID | Verified | Documented |
 | --- | --- | --- | ---: | ---: |
@@ -249,35 +298,6 @@ sysctl -n hw.model machdep.cpu.brand_string
 | Wi-Fi | — | `TW0P` |
 
 <!-- catalog:end -->
-
-## Swift package
-
-Requires Swift 6 and macOS 14 or later. There are no external package dependencies.
-
-```swift
-// Package.swift dependencies
-.package(url: "https://github.com/formnil/formnilkit.git", from: "0.1.0")
-
-// Target dependencies
-.product(name: "FormnilKit", package: "formnilkit")
-```
-
-List the keys for the current Mac, including their evidence levels.
-
-```swift
-import FormnilKit
-
-let mac = Machine.current
-if let map = mac.sensors {
-    for key in map.sources.keys.sorted() {
-        if let zone = map.zone(for: key) {
-            print(key, zone.rawValue, mac.evidence(for: key).rawValue)
-        }
-    }
-} else {
-    print("No SMC map for", mac.model, mac.processor)
-}
-```
 
 ## Evidence
 

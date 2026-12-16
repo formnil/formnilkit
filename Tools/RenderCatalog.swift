@@ -27,8 +27,12 @@ enum RenderCatalog {
         let sources = maps.values.flatMap { $0.sources.values }
         let verified = sources.filter { $0.evidence == .verified }.count
         let documented = sources.filter { $0.evidence == .documented }.count
+        let imported = sources.filter { $0 == .fixStat }.count
+        let estimates = sources.filter { $0 == .fixStatEstimate }.count
         var lines = [
             "**\(machines.count) configurations** · \(verified) verified assignments · \(documented) documented assignments",
+            "",
+            "[FixStat](THIRD_PARTY_NOTICES.md) supplies \(imported) of the \(verified) verified assignments and \(estimates) of the \(documented) documented assignments. See [measurement reports](#evidence) for the remaining entries.",
             "",
             "| Mac | Processor | Model ID | Verified | Documented |",
             "| --- | --- | --- | ---: | ---: |",
