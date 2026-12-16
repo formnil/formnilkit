@@ -4,6 +4,143 @@ import IOKit
 import IOKit.ps
 import Metal
 
+// BEGIN FORMNIL TERMINAL 1
+// Original FORMNIL terminal wordmark and renderer. Copy this block intact.
+import AppKit
+import Darwin
+
+struct FormnilTerminal: Sendable {
+    static let mark = [
+        "██▀▀▀▀ ▟█▀▀▀█▙ ██▀▀▀█▙ ██▙   ▟██ ██▙   ██ ██ ██",
+        "██▄▄▄  ██   ██ ██▄▄▄█▛ ██ ▀▄▀ ██ ██▀▙  ██ ██ ██",
+        "██     ██   ██ ██ ▀█▄  ██     ██ ██  ▜▄██ ██ ██",
+        "██     ▜█▄▄▄█▛ ██   ██ ██     ██ ██   ▜██ ██ ██▄▄▄▄"
+    ]
+
+    let styled: Bool
+    let colored: Bool
+    let live: Bool
+    let columns: Int
+
+    static func current(plain: Bool) -> Self {
+        let env = ProcessInfo.processInfo.environment
+        let tty = isatty(STDOUT_FILENO) == 1 && isatty(STDERR_FILENO) == 1
+        let enabled = tty && !plain && env["TERM"] != "dumb" && env["CI"] == nil
+        let readable = enabled && !NSWorkspace.shared.isVoiceOverEnabled
+        let width = terminalWidth()
+        return Self(styled: readable, colored: readable && env["NO_COLOR"] == nil,
+                    live: readable && width >= 24 && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
+                    columns: width)
+    }
+
+    static func terminalWidth() -> Int {
+        var size = winsize()
+        guard ioctl(STDERR_FILENO, TIOCGWINSZ, &size) == 0 else { return 0 }
+        return Int(size.ws_col)
+    }
+
+    private func accent(_ text: String) -> String {
+        guard colored, !text.isEmpty else { return text }
+        let env = ProcessInfo.processInfo.environment
+        let rgb = ["truecolor", "24bit"].contains(env["COLORTERM"] ?? "")
+        let palette = (env["TERM"] ?? "").contains("256color") ? "38;5;166" : "31"
+        let code = rgb ? "38;2;230;75;32" : palette
+        return "\u{1B}[" + code + "m" + text + "\u{1B}[0m"
+    }
+
+    func bold(_ text: String) -> String {
+        colored ? "\u{1B}[1m" + text + "\u{1B}[0m" : text
+    }
+
+    // Callers supply short, single-cell labels. Leave the final column free.
+    func pair(_ left: String, _ right: String) -> String {
+        let space = min(columns - 1, 60) - left.count - right.count
+        return left + (space >= 2 ? String(repeating: " ", count: space) : "\n") + right
+    }
+
+    func header(symbol: String, product: String, tool: String, detail: String) -> String {
+        guard styled else { return "" }
+        let width = Self.mark.map(\.count).max() ?? 0
+        let word = columns > width ? Self.mark.joined(separator: "\n") : "FORMNIL"
+        let name = "\(symbol)  \(product) / \(tool)"
+        let compact = "\(symbol)  \(tool)"
+        let space = min(60, columns - 1) - detail.count - 2
+        let title = name.count <= space ? name : (compact.count <= space ? compact : tool)
+        return accent(word) + "\n\n" + bold(pair(title, detail)) + "\n"
+    }
+
+    func progress(_ title: String, elapsed: Int, total: Int, width: Int) -> String {
+        let duration = max(1, total)
+        let done = max(0, min(duration, elapsed))
+        let percent = String(format: "%3d%%", done * 100 / duration)
+        let seconds = duration - done
+        let clock = String(format: "%02d:%02d   %02d:%02d", done / 60, done % 60, seconds / 60, seconds % 60)
+        let limit = min(60, width - 1)
+        let tail = limit >= 52 ? "  " + percent + "  " + clock + " left" : "  " + percent
+        let label = title.padding(toLength: 13, withPad: " ", startingAt: 0)
+        let length = limit - label.count - tail.count
+        guard length >= 6 else {
+            return String(title.prefix(max(0, limit - 5))) + " " + percent
+        }
+        let fill = length * done / duration
+        return label + accent(String(repeating: "━", count: fill)) +
+            String(repeating: "─", count: length - fill) + tail
+    }
+
+    func write(_ message: String) {
+        FileHandle.standardError.write(Data(message.utf8))
+    }
+
+    // Only replace the current line. Never hide the cursor or take over the screen.
+    func tick(_ title: String, elapsed: Int, total: Int) {
+        guard live else { return }
+        let width = Self.terminalWidth()
+        guard width >= 12 else { return }
+        write("\r\u{1B}[2K" + progress(title, elapsed: elapsed, total: total, width: width))
+    }
+
+    func clearProgress() {
+        if live { write("\r\u{1B}[2K") }
+    }
+
+    func status(_ label: String, _ message: String) -> String {
+        guard styled else { return label + "  " + message }
+        let prefix = label == "Error" || label == "Warning" ? accent(label) : bold(label)
+        let joiner = label.count + message.count + 2 < columns ? "  " : "\n"
+        return prefix + joiner + message
+    }
+}
+// END FORMNIL TERMINAL 1
+
+enum Display {
+    static let screen = FormnilTerminal.current(plain: CommandLine.arguments.contains("--plain"))
+
+    static func start(_ mode: String) {
+        guard screen.styled else { return }
+        note(screen.header(symbol: "<>", product: "FormnilKit", tool: "SensorReport", detail: mode))
+    }
+
+    static func results(_ summary: ResponseSummary) {
+        guard screen.styled, CommandLine.arguments.contains("--save") else {
+            note(summary.terminal)
+            return
+        }
+        note(screen.bold(screen.pair("Workload responses", "\(summary.responses.count) keys")))
+        let counts = [
+            ("CPU-responsive", summary.cpu.count), ("GPU-responsive", summary.gpu.count),
+            ("Secondary", summary.secondary.count), ("Possible aliases", summary.shared.count),
+            ("Inconclusive", summary.inconclusive), ("Incomplete", summary.incomplete)
+        ]
+        for (label, value) in counts { note(screen.pair(label, String(value))) }
+        let caution = screen.columns >= 48 ? "Responses alone cannot confirm sensor locations." : "Locations unconfirmed."
+        note("\n" + caution + "\n")
+    }
+
+    static func saved(_ filename: String) {
+        note(screen.styled ? screen.status("Saved", filename) : "Saved \(filename) in the current folder.")
+    }
+}
+
 enum Encoding: String, Codable {
     case float = "flt "
     case fixed = "sp78"
@@ -114,7 +251,9 @@ func note(_ message: String) {
 }
 
 func fail(_ message: String) -> Never {
-    note(message)
+    let screen = Display.screen
+    screen.clearProgress()
+    note(screen.styled ? screen.status("Error", message) : message)
     exit(1)
 }
 
@@ -485,7 +624,7 @@ func replay(_ file: String, save: Bool) {
             throw Recording.Problem.invalidRecording
         }
         let recording = try Recording.decode(Data(contentsOf: url))
-        note("Offline replay. No sensor access or workload.")
+        note(Display.screen.styled ? "Offline replay. No hardware test.\n" : "Offline replay. No sensor access or workload.")
         output(render(recording, identity: Recording.anonymous), kind: "replay", save: save)
     } catch {
         fail("Cannot replay this file. Use a complete version 1 SensorReport JSON recording (up to 8 MiB).")
@@ -507,7 +646,11 @@ func capture(_ controller: Controller, _ probes: [Probe]) -> Recording {
         return values
     }
 
-    note("Automatic CPU and Metal trials · about 92s. Leave the Mac idle. Control-C cancels.")
+    let screen = Display.screen
+    let duration = Trial.schedule.reduce(0) { $0 + $1.seconds }
+    var elapsed = 0
+    note(screen.styled ? "Leave the Mac idle for about \(duration)s. Control-C cancels.\n" :
+        "Automatic CPU and Metal trials · about \(duration)s. Leave the Mac idle. Control-C cancels.")
     _ = sample()
     guard let gpu = MetalWork() else {
         fail("A built-in Metal device and shader compiler are required. Try a snapshot without --auto.")
@@ -516,11 +659,16 @@ func capture(_ controller: Controller, _ probes: [Probe]) -> Recording {
     var frames = [[String: Double]]()
     var batches = [Int]()
     for (index, trial) in Trial.schedule.enumerated() {
-        note("[\(index + 1)/\(Trial.schedule.count)] \(trial.name) · \(trial.seconds)s")
+        if !screen.live {
+            note("[\(index + 1)/\(Trial.schedule.count)] \(trial.name) · \(trial.seconds)s")
+        }
         var completed = 0
         let start = system.systemUptime
         let clock = Date()
         for step in 1...(trial.seconds * 2) {
+            if step % 2 == 1 {
+                screen.tick(trial.name, elapsed: elapsed + step / 2, total: duration)
+            }
             let deadline = start + Double(step) / 2
             switch trial.work {
             case .idle: Thread.sleep(forTimeInterval: max(0, deadline - system.systemUptime))
@@ -546,6 +694,11 @@ func capture(_ controller: Controller, _ probes: [Probe]) -> Recording {
             guard completed > 0 else { fail("No Metal work completed.") }
             batches.append(completed)
         }
+        elapsed += trial.seconds
+    }
+    if screen.live {
+        screen.tick("Complete", elapsed: elapsed, total: duration)
+        note("\n")
     }
     return Recording(probes: probes, source: source, workers: workers, memory: gpu.deviceType,
                      batches: batches, frames: frames)
@@ -558,7 +711,7 @@ func render(_ recording: Recording, identity: String) -> [String] {
     let summary = ResponseSummary(probes, samples, frames: frames)
     let data = rows(probes, samples, summary: summary)
     guard !data.isEmpty else { fail("No stable temperature readings. Try a snapshot instead.") }
-    note(summary.terminal)
+    Display.results(summary)
     let headings = Trial.schedule.map { "\($0.name) (\($0.seconds)s)" }
     let batchCounts = recording.batches.map { String($0) }.joined(separator: ", ")
     let peakText = String(format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), peak)
@@ -582,14 +735,16 @@ func render(_ recording: Recording, identity: String) -> [String] {
 }
 
 func collect(_ phases: [Phase], automatic: Bool, save: Bool, record: Bool) {
-    note("Local read-only report. Nothing is uploaded. Press Control-C to cancel.")
+    let screen = Display.screen
+    if !screen.styled { note("Local read-only report. Nothing is uploaded. Press Control-C to cancel.") }
     let host: String
     if record {
         guard !FileManager.default.fileExists(atPath: Recording.filename) else {
             fail("Recording already exists. Move it before starting another test.")
         }
         host = Recording.anonymous
-        note("Recording enabled. The JSON contains unrounded temperatures and workload metadata.")
+        note(screen.styled ? "Recording locally. Hardware identity omitted." :
+            "Recording enabled. The JSON contains unrounded temperatures and workload metadata.")
     } else {
         let version = ProcessInfo.processInfo.operatingSystemVersion
         let os = "\(version.majorVersion).\(version.minorVersion).\(version.patchVersion)"
@@ -606,7 +761,7 @@ func collect(_ phases: [Phase], automatic: Bool, save: Bool, record: Bool) {
         if record {
             do {
                 try recording.export()
-                note("Saved \(Recording.filename) locally. Review before sharing.")
+                Display.saved(Recording.filename)
             } catch {
                 fail("Could not save a validated recording. Check folder permissions and existing files.")
             }
@@ -616,11 +771,18 @@ func collect(_ phases: [Phase], automatic: Bool, save: Bool, record: Bool) {
     }
     var samples = [[String: [Double]]]()
     var sources = Set<String>()
+    let duration = phases.reduce(0) { $0 + $1.seconds }
+    var elapsed = 0
     for phase in phases {
-        note("\(phase.name) · \(phase.seconds)s — \(phase.prompt)")
+        if screen.live && phases.count == 1 {
+            note("Keep the Mac as it is.\n")
+        } else {
+            note("\(phase.name) · \(phase.seconds)s — \(phase.prompt)")
+        }
         var readings = [String: [Double]]()
         let start = ProcessInfo.processInfo.systemUptime
         for tick in 0..<phase.seconds {
+            screen.tick(phase.name, elapsed: elapsed + tick, total: duration)
             sources.insert(power())
             if tick >= phase.seconds - 5 {
                 for probe in probes {
@@ -631,7 +793,13 @@ func collect(_ phases: [Phase], automatic: Bool, save: Bool, record: Bool) {
             guard remaining > -1 else { fail("Sampling interrupted. Please retry with the Mac awake.") }
             if remaining > 0 { Thread.sleep(forTimeInterval: remaining) }
         }
+        screen.clearProgress()
+        elapsed += phase.seconds
         samples.append(readings)
+    }
+    if screen.live {
+        screen.tick("Complete", elapsed: elapsed, total: duration)
+        note("\n")
     }
     let data = rows(probes, samples)
     guard !data.isEmpty else { fail(unsupported) }
@@ -646,6 +814,7 @@ func collect(_ phases: [Phase], automatic: Bool, save: Bool, record: Bool) {
         "| Key | Type | " + headings.joined(separator: " | ") + " |",
         "| --- | --- |" + String(repeating: " ---: |", count: phases.count)
     ] + data
+    if screen.styled && save { note(screen.pair("Readable keys", String(data.count)) + "\n") }
     output(report, kind: phases.count == 1 ? "snapshot" : "comparison", save: save)
 }
 
@@ -655,16 +824,20 @@ func output(_ report: [String], kind: String, save: Bool) {
         let filename = "FormnilKit-\(kind).md"
         do {
             try Data(markdown.utf8).write(to: URL(fileURLWithPath: filename), options: .withoutOverwriting)
-            note("Saved \(filename) in the current folder.")
+            Display.saved(filename)
         } catch {
-            note("Could not create \(filename). Existing files are preserved. Printing the report instead.")
+            note(Display.screen.status("Error", "Could not create \(filename). Existing files are preserved. Printing the report instead."))
             print(markdown, terminator: "")
             exit(1)
         }
     } else {
         print(markdown, terminator: "")
     }
-    note("Done. Review the report before sharing.")
+    if Display.screen.styled {
+        note(Display.screen.columns >= 42 ? "Nothing uploaded. Review before sharing." : "Nothing uploaded.")
+    } else {
+        note("Done. Review the report before sharing.")
+    }
 }
 
 #if SELF_TEST
@@ -756,14 +929,30 @@ func checkReplay(cpu: [Double?], fixture: [Probe]) throws {
     check((try? Recording.decode(Data(data.prefix(16)))) == nil)
 }
 try checkReplay(cpu: cpu, fixture: fixture)
+// Check cell counts without ANSI styling, independent of the CI runner's TTY.
+for width in [24, 32, 36, 51, 52, 60, 80, 120] {
+    let compact = FormnilTerminal(styled: true, colored: false, live: false, columns: width)
+    let banner = compact.header(symbol: "<>", product: "FormnilKit", tool: "SensorReport", detail: "Automatic")
+    check(!banner.contains("\u{1B}"))
+    check(banner.contains("██") == (width > 51))
+    check(banner.split(separator: "\n").allSatisfy { $0.count < width })
+    for second in [0, 1, 63, 92] {
+        let line = compact.progress("Baseline 2", elapsed: second, total: 92, width: width)
+        check(line.count < width && line.contains("%"))
+    }
+}
+let plain = FormnilTerminal(styled: false, colored: false, live: false, columns: 80)
+check(plain.header(symbol: "<>", product: "FormnilKit", tool: "SensorReport", detail: "Replay").isEmpty)
 print("SensorReport checks passed")
 #else
-let arguments = Array(CommandLine.arguments.dropFirst())
+let arguments = CommandLine.arguments.dropFirst().filter { $0 != "--plain" }
 let options = Set(arguments)
 if options == ["--help"] {
+    Display.start("Usage")
     print("""
     swift SensorReport.swift [--auto [--record] | --compare] [--save]
     swift SensorReport.swift --replay FILE [--save]
+    --plain disables interactive styling and progress updates.
     --record writes FormnilKit-recording.json and omits hardware identity from both outputs.
     --replay scores the JSON offline. Add --save for FormnilKit-replay.md.
     Default: 5s snapshot. --compare: 40s guided comparison with your own activity.
@@ -773,11 +962,14 @@ if options == ["--help"] {
     """)
 } else if arguments.first == "--replay", arguments.count == 2 || arguments.count == 3,
           !arguments[1].hasPrefix("--"), arguments.count == 2 || arguments[2] == "--save" {
+    Display.start("Replay")
     replay(arguments[1], save: arguments.count == 3)
 } else if arguments.count == options.count,
           options.isSubset(of: ["--compare", "--auto", "--save", "--record"]),
           !options.isSuperset(of: ["--compare", "--auto"]),
           !options.contains("--record") || options.contains("--auto") {
+    let mode = options.contains("--compare") ? "Comparison" : "Snapshot"
+    Display.start(options.contains("--auto") ? "Automatic" : mode)
     if options.contains("--save") && options.contains("--record") &&
         FileManager.default.fileExists(atPath: "FormnilKit-automatic.md") {
         fail("Automatic report already exists. Move it before recording again.")
