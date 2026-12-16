@@ -44,7 +44,7 @@ Coverage is partial and currently limited to MacBooks. Unknown keys return `nil`
 
 A five-second snapshot helps identify unmapped keys on your Mac. On the [base M5 MacBook Pro](CATALOG.md#mac17-2-apple-m5), controlled tests verified 8 CPU keys and 23 GPU keys.
 
-<img src="Docs/SensorReport.png" width="660" alt="SensorReport taking a five-second snapshot on an M5 MacBook">
+<img src="Docs/SensorReport.png" width="660" alt="SensorReport completed a five-second scan on an M5 MacBook, found 143 readable keys and saved the report locally">
 
 [Request coverage](https://github.com/formnil/formnilkit/issues/new?template=hardware.yml) with just your Mac details, or [run SensorReport](CONTRIBUTING.md#collect-sensor-readings) and [share the results](https://github.com/formnil/formnilkit/issues/new?template=sensor.yml).
 
