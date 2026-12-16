@@ -1,0 +1,1350 @@
+{
+  "licenses" : [
+    "MIT License\n\nCopyright (c) 2026 FormnilKit contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
+    "MIT License\n\nCopyright (c) 2026 Lapsely\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+  ],
+  "machines" : [
+    {
+      "model" : "Mac14,2",
+      "processor" : "Apple M2",
+      "sensors" : {
+        "TB1T" : {
+          "component" : "battery",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        },
+        "TB2T" : {
+          "component" : "battery",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        },
+        "Tg0f" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0n" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0r" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TH0T" : {
+          "component" : "storage",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TH0x" : {
+          "component" : "storage",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp0D" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp0n" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp0r" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp01" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp05" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TW0P" : {
+          "component" : "wifi",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        }
+      }
+    },
+    {
+      "model" : "Mac14,7",
+      "processor" : "Apple M2",
+      "sensors" : {
+        "TB1T" : {
+          "component" : "battery",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        },
+        "TB2T" : {
+          "component" : "battery",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        },
+        "Tg0f" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0n" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0r" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TH0x" : {
+          "component" : "storage",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        },
+        "Tp0D" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp0f" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp0j" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp0n" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp0r" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp01" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp05" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp09" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TW0P" : {
+          "component" : "wifi",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        }
+      }
+    },
+    {
+      "model" : "Mac14,9",
+      "processor" : "Apple M2 Pro",
+      "sensors" : {
+        "TB1T" : {
+          "component" : "battery",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        },
+        "TB2T" : {
+          "component" : "battery",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        },
+        "Te05" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0f" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0j" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0X" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg1h" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg1l" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TH0x" : {
+          "component" : "storage",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        },
+        "Tp0b" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp0D" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp0X" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp01" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp1B" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp1F" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp1h" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp1J" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp1l" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp1N" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp1p" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp1t" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp2H" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp05" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp09" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp17" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TW0P" : {
+          "component" : "wifi",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        }
+      }
+    },
+    {
+      "model" : "Mac15,12",
+      "processor" : "Apple M3",
+      "sensors" : {
+        "TB1T" : {
+          "component" : "battery",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        },
+        "TB2T" : {
+          "component" : "battery",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        },
+        "Tg0b" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0D" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0j" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0P" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0v" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0X" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TH0x" : {
+          "component" : "storage",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        },
+        "TW0P" : {
+          "component" : "wifi",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        }
+      }
+    },
+    {
+      "model" : "Mac15,3",
+      "processor" : "Apple M3",
+      "sensors" : {
+        "TB1T" : {
+          "component" : "battery",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        },
+        "TB2T" : {
+          "component" : "battery",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        },
+        "Tg0b" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0D" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0j" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0P" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0v" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0X" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TH0x" : {
+          "component" : "storage",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        },
+        "Tp0D" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp0H" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp0j" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp0L" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp0n" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp0P" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp0r" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp0T" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp0v" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp0z" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp01" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp05" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp09" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TW0P" : {
+          "component" : "wifi",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        }
+      }
+    },
+    {
+      "model" : "Mac16,1",
+      "processor" : "Apple M4",
+      "sensors" : {
+        "TB1T" : {
+          "component" : "battery",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        },
+        "TB2T" : {
+          "component" : "battery",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        },
+        "Tg0D" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0e" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0H" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0k" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0L" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0n" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0P" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0V" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0Y" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TH0x" : {
+          "component" : "storage",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp05" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TW0P" : {
+          "component" : "wifi",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        }
+      }
+    },
+    {
+      "model" : "Mac16,12",
+      "processor" : "Apple M4",
+      "sensors" : {
+        "TB1T" : {
+          "component" : "battery",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        },
+        "TB2T" : {
+          "component" : "battery",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        },
+        "Te0H" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Te05" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Te09" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0D" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0e" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0H" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0k" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0L" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0n" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0P" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0V" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tg0Y" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TH0T" : {
+          "component" : "storage",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TH0x" : {
+          "component" : "storage",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp0b" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp0D" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp0e" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp0V" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp0Y" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp01" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp05" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp09" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TW0P" : {
+          "component" : "wifi",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        }
+      }
+    },
+    {
+      "model" : "Mac17,2",
+      "processor" : "Apple M5",
+      "sensors" : {
+        "TB1T" : {
+          "component" : "battery",
+          "evidence" : "verified",
+          "source" : "m5Battery"
+        },
+        "TB2T" : {
+          "component" : "battery",
+          "evidence" : "verified",
+          "source" : "m5Battery"
+        },
+        "Te0C" : {
+          "component" : "cpu",
+          "evidence" : "documented",
+          "source" : "m5Efficiency"
+        },
+        "Te04" : {
+          "component" : "cpu",
+          "evidence" : "documented",
+          "source" : "m5Efficiency"
+        },
+        "Te08" : {
+          "component" : "cpu",
+          "evidence" : "documented",
+          "source" : "m5Efficiency"
+        },
+        "Tg0C" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "formnilM5"
+        },
+        "Tg0d" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "formnilM5"
+        },
+        "Tg0g" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "formnilM5"
+        },
+        "Tg0G" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "formnilM5"
+        },
+        "Tg0j" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "formnilM5"
+        },
+        "Tg0K" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "formnilM5"
+        },
+        "Tg0m" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "formnilM5"
+        },
+        "Tg0O" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "formnilM5"
+        },
+        "Tg0p" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "formnilM5"
+        },
+        "Tg0R" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "formnilM5"
+        },
+        "Tg0U" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "formnilM5"
+        },
+        "Tg0X" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "formnilM5"
+        },
+        "Tg1A" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "formnilM5"
+        },
+        "Tg1c" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "formnilM5"
+        },
+        "Tg1g" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "formnilM5"
+        },
+        "Tg1I" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "formnilM5"
+        },
+        "Tg1M" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "formnilM5"
+        },
+        "Tg1o" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "formnilM5"
+        },
+        "Tg1s" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "formnilM5"
+        },
+        "Tg1Y" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "formnilM5"
+        },
+        "Tg04" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "formnilM5"
+        },
+        "Tg12" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "formnilM5"
+        },
+        "Tg16" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "formnilM5"
+        },
+        "TH0x" : {
+          "component" : "storage",
+          "evidence" : "documented",
+          "source" : "m5Storage"
+        },
+        "Tp00" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "formnilM5"
+        },
+        "Tp0a" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "formnilM5"
+        },
+        "Tp0C" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "formnilM5"
+        },
+        "Tp0G" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "formnilM5"
+        },
+        "Tp0O" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "formnilM5"
+        },
+        "Tp0R" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "formnilM5"
+        },
+        "Tp0X" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "formnilM5"
+        },
+        "Tp04" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "formnilM5"
+        },
+        "TW0P" : {
+          "component" : "wifi",
+          "evidence" : "documented",
+          "source" : "m5WiFi"
+        }
+      }
+    },
+    {
+      "model" : "MacBookAir10,1",
+      "processor" : "Apple M1",
+      "sensors" : {
+        "TB1T" : {
+          "component" : "battery",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        },
+        "TB2T" : {
+          "component" : "battery",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        },
+        "TH0T" : {
+          "component" : "storage",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TH0x" : {
+          "component" : "storage",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TW0P" : {
+          "component" : "wifi",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        }
+      }
+    },
+    {
+      "model" : "MacBookAir6,1",
+      "processor" : "Intel(R) Core(TM) i5-4260U CPU @ 1.40GHz",
+      "sensors" : {
+        "TB1T" : {
+          "component" : "battery",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        },
+        "TC0E" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC0F" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC0P" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC1C" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC2C" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TW0P" : {
+          "component" : "wifi",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        }
+      }
+    },
+    {
+      "model" : "MacBookPro11,3",
+      "processor" : "Intel(R) Core(TM) i7-4980HQ CPU @ 2.80GHz",
+      "sensors" : {
+        "TB1T" : {
+          "component" : "battery",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        },
+        "TC0E" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC0F" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC0P" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC1C" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC2C" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC3C" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC4C" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TCGC" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TG0D" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TG0P" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TW0P" : {
+          "component" : "wifi",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        }
+      }
+    },
+    {
+      "model" : "MacBookPro14,3",
+      "processor" : "Intel(R) Core(TM) i7-7820HQ CPU @ 2.90GHz",
+      "sensors" : {
+        "TB0T" : {
+          "component" : "battery",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TB1T" : {
+          "component" : "battery",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TB2T" : {
+          "component" : "battery",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC0E" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC0F" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC0P" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC1C" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC2C" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC3C" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC4C" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TG0D" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TG0F" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TG0P" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TW0P" : {
+          "component" : "wifi",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        }
+      }
+    },
+    {
+      "model" : "MacBookPro15,1",
+      "processor" : "Intel(R) Core(TM) i9-9880H CPU @ 2.30GHz",
+      "sensors" : {
+        "TB1T" : {
+          "component" : "battery",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        },
+        "TC0E" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC0F" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC0P" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC1C" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC2C" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC3C" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC4C" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC5C" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC6C" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC7C" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC8C" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TW0P" : {
+          "component" : "wifi",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        }
+      }
+    },
+    {
+      "model" : "MacBookPro15,2",
+      "processor" : "Intel(R) Core(TM) i7-8559U CPU @ 2.70GHz",
+      "sensors" : {
+        "TB1T" : {
+          "component" : "battery",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        },
+        "TC0E" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC0F" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC1C" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC2C" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC3C" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TC4C" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TCGC" : {
+          "component" : "gpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TW0P" : {
+          "component" : "wifi",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        }
+      }
+    },
+    {
+      "model" : "MacBookPro17,1",
+      "processor" : "Apple M1",
+      "sensors" : {
+        "TB1T" : {
+          "component" : "battery",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        },
+        "TB2T" : {
+          "component" : "battery",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        },
+        "TH0x" : {
+          "component" : "storage",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        },
+        "TW0P" : {
+          "component" : "wifi",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        }
+      }
+    },
+    {
+      "model" : "MacBookPro18,3",
+      "processor" : "Apple M1 Pro",
+      "sensors" : {
+        "TB1T" : {
+          "component" : "battery",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        },
+        "TB2T" : {
+          "component" : "battery",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        },
+        "Te01" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TH0x" : {
+          "component" : "storage",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp0b" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp0D" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp0H" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp0L" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp0P" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp0T" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp0X" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp01" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp05" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "Tp09" : {
+          "component" : "cpu",
+          "evidence" : "verified",
+          "source" : "fixStat"
+        },
+        "TW0P" : {
+          "component" : "wifi",
+          "evidence" : "documented",
+          "source" : "fixStatEstimate"
+        }
+      }
+    }
+  ],
+  "schemaVersion" : 1,
+  "sources" : {
+    "fixStat" : {
+      "reference" : "https://github.com/Lapsely/fixstat/blob/aee32274cb92484bdd16bf621474d8a1b653498a/SensorMaps/sensor-map.json",
+      "title" : "FixStat load test"
+    },
+    "fixStatEstimate" : {
+      "reference" : "https://github.com/Lapsely/fixstat/blob/aee32274cb92484bdd16bf621474d8a1b653498a/SensorMaps/sensor-map.json#estimated",
+      "title" : "FixStat · estimated association"
+    },
+    "formnilM5" : {
+      "reference" : "Tools/Mac17-2.md",
+      "title" : "CPU and GPU workload comparison"
+    },
+    "m5Battery" : {
+      "reference" : "Tools/Mac17-2-peripherals.md#battery",
+      "title" : "Battery gauge comparison"
+    },
+    "m5Efficiency" : {
+      "reference" : "Tools/Mac17-2-efficiency.md",
+      "title" : "Efficiency cluster workload comparison"
+    },
+    "m5Storage" : {
+      "reference" : "Tools/Mac17-2-peripherals.md#storage",
+      "title" : "Storage read comparison"
+    },
+    "m5WiFi" : {
+      "reference" : "Tools/Mac17-2-peripherals.md#wi-fi",
+      "title" : "Wi-Fi transfer measurements"
+    }
+  }
+}

@@ -1,0 +1,180 @@
+{
+  "$schema" : "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties" : false,
+  "properties" : {
+    "licenses" : {
+      "items" : {
+        "minLength" : 1,
+        "type" : "string"
+      },
+      "minItems" : 2,
+      "type" : "array",
+      "uniqueItems" : true
+    },
+    "machines" : {
+      "items" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "model" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "processor" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "sensors" : {
+            "additionalProperties" : {
+              "oneOf" : [
+                {
+                  "additionalProperties" : false,
+                  "properties" : {
+                    "component" : {
+                      "enum" : [
+                        "cpu",
+                        "gpu",
+                        "memory",
+                        "battery",
+                        "storage",
+                        "power",
+                        "soc",
+                        "neural",
+                        "camera",
+                        "left",
+                        "right",
+                        "wifi",
+                        "pipe"
+                      ]
+                    },
+                    "evidence" : {
+                      "const" : "documented"
+                    },
+                    "source" : {
+                      "enum" : [
+                        "fixStatEstimate",
+                        "m5Efficiency",
+                        "m5Storage",
+                        "m5WiFi"
+                      ]
+                    }
+                  },
+                  "required" : [
+                    "component",
+                    "evidence",
+                    "source"
+                  ],
+                  "type" : "object"
+                },
+                {
+                  "additionalProperties" : false,
+                  "properties" : {
+                    "component" : {
+                      "enum" : [
+                        "cpu",
+                        "gpu",
+                        "memory",
+                        "battery",
+                        "storage",
+                        "power",
+                        "soc",
+                        "neural",
+                        "camera",
+                        "left",
+                        "right",
+                        "wifi",
+                        "pipe"
+                      ]
+                    },
+                    "evidence" : {
+                      "const" : "verified"
+                    },
+                    "source" : {
+                      "enum" : [
+                        "fixStat",
+                        "formnilM5",
+                        "m5Battery"
+                      ]
+                    }
+                  },
+                  "required" : [
+                    "component",
+                    "evidence",
+                    "source"
+                  ],
+                  "type" : "object"
+                }
+              ]
+            },
+            "minProperties" : 1,
+            "propertyNames" : {
+              "maxLength" : 4,
+              "pattern" : "^T[A-Za-z0-9]{3}$"
+            },
+            "type" : "object"
+          }
+        },
+        "required" : [
+          "model",
+          "processor",
+          "sensors"
+        ],
+        "type" : "object"
+      },
+      "minItems" : 1,
+      "type" : "array",
+      "uniqueItems" : true
+    },
+    "schemaVersion" : {
+      "const" : 1
+    },
+    "sources" : {
+      "additionalProperties" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "reference" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "title" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "reference",
+          "title"
+        ],
+        "type" : "object"
+      },
+      "propertyNames" : {
+        "enum" : [
+          "fixStat",
+          "fixStatEstimate",
+          "formnilM5",
+          "m5Battery",
+          "m5Efficiency",
+          "m5Storage",
+          "m5WiFi"
+        ]
+      },
+      "required" : [
+        "fixStat",
+        "fixStatEstimate",
+        "formnilM5",
+        "m5Battery",
+        "m5Efficiency",
+        "m5Storage",
+        "m5WiFi"
+      ],
+      "type" : "object"
+    }
+  },
+  "required" : [
+    "licenses",
+    "machines",
+    "schemaVersion",
+    "sources"
+  ],
+  "title" : "FormnilKit SMC sensor catalog",
+  "type" : "object"
+}

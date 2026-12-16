@@ -14,6 +14,7 @@ enum RenderCatalog {
         }
         let updated = document[..<first.upperBound] + "\n\n" + render() + "\n\n" + document[last.lowerBound...]
         try String(updated).write(to: path, atomically: true, encoding: .utf8)
+        try SensorExport.write()
     }
 
     static func render() -> String {
