@@ -10,3 +10,7 @@ local/
 *.key
 .env*
 __pycache__/
+
+# Contributor traces and local reports
+FormnilKit-recording*.json
+FormnilKit-*.md

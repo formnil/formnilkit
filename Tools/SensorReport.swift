@@ -4,7 +4,7 @@ import IOKit
 import IOKit.ps
 import Metal
 
-enum Encoding: String {
+enum Encoding: String, Codable {
     case float = "flt "
     case fixed = "sp78"
 
@@ -24,7 +24,7 @@ enum Encoding: String {
     }
 }
 
-struct Probe {
+struct Probe: Codable, Equatable {
     let key: String
     let encoding: Encoding
 
@@ -389,11 +389,113 @@ struct ResponseSummary {
     }
 }
 
-func automatedReport(_ controller: Controller, _ probes: [Probe], identity: String) -> [String] {
+/// An allowlist of non-identifying fields. No free-form labels, host identifiers,
+/// absolute times, file paths, saved scores or hardware objects are serialized.
+struct Recording: Codable, Equatable {
+    static let filename = "FormnilKit-recording.json"
+    static let anonymous = "Hardware identity omitted"
+    static let limit = 8 * 1024 * 1024
+
+    let version: Int
+    let sampleHz: Int
+    let phaseSeconds: [Int]
+    let probes: [Probe]
+    let source: String
+    let workers: Int
+    let memory: String
+    let batches: [Int]
+    let samples: [[Double?]]
+
+    init(probes: [Probe], source: String, workers: Int, memory: String,
+         batches: [Int], frames: [[String: Double]]) {
+        version = 1
+        sampleHz = 2
+        phaseSeconds = Trial.schedule.map { $0.seconds }
+        self.probes = probes
+        self.source = source
+        self.workers = workers
+        self.memory = memory
+        self.batches = batches
+        samples = frames.map { frame in probes.map { frame[$0.key] } }
+    }
+
+    enum Problem: Error { case invalidRecording }
+
+    func validate() throws {
+        guard version == 1, sampleHz == 2, phaseSeconds == Trial.schedule.map({ $0.seconds }),
+              (1...1024).contains(probes.count), probes.allSatisfy({ Probe.accepts($0.key) }),
+              Set(probes.map { $0.key }).count == probes.count,
+              ["AC", "battery", "UPS", "unknown"].contains(source),
+              ["unified memory", "discrete memory"].contains(memory),
+              (1...3).contains(workers), batches.count == 2, batches.allSatisfy({ $0 > 0 }),
+              samples.count == phaseSeconds.reduce(0, +) * sampleHz else { throw Problem.invalidRecording }
+        for frame in samples {
+            guard frame.count == probes.count, frame.contains(where: { $0 != nil }) else {
+                throw Problem.invalidRecording
+            }
+            for case let value? in frame {
+                guard value.isFinite, value >= 1, value < 90 else { throw Problem.invalidRecording }
+            }
+        }
+    }
+
+    static func decode(_ data: Data) throws -> Recording {
+        guard data.count <= limit else { throw Problem.invalidRecording }
+        let recording = try JSONDecoder().decode(Recording.self, from: data)
+        try recording.validate()
+        return recording
+    }
+
+    func export() throws {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let data = try encoder.encode(self)
+        guard try Self.decode(data) == self else { throw Problem.invalidRecording }
+        try data.write(to: URL(fileURLWithPath: Self.filename), options: .withoutOverwriting)
+    }
+
+    // Each row contains all probes at one nominal half-second tick. Preserve missing
+    // samples in their original columns so peers are compared at the same instant.
+    func measurements() -> (frames: [[String: Double]], phases: [[String: [Double]]]) {
+        var frames = [[String: Double]]()
+        var phases = [[String: [Double]]]()
+        for seconds in phaseSeconds {
+            var tail = [String: [Double]]()
+            let count = seconds * sampleHz
+            for tick in 0..<count {
+                var frame = [String: Double]()
+                for (probe, value) in zip(probes, samples[frames.count]) {
+                    guard let value else { continue }
+                    frame[probe.key] = value
+                    if tick >= count - 6 { tail[probe.key, default: []].append(value) }
+                }
+                frames.append(frame)
+            }
+            phases.append(tail)
+        }
+        return (frames, phases)
+    }
+}
+
+func replay(_ file: String, save: Bool) {
+    let url = URL(fileURLWithPath: file)
+    do {
+        let info = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+        guard info.isRegularFile == true, let size = info.fileSize, size <= Recording.limit else {
+            throw Recording.Problem.invalidRecording
+        }
+        let recording = try Recording.decode(Data(contentsOf: url))
+        note("Offline replay. No sensor access or workload.")
+        output(render(recording, identity: Recording.anonymous), kind: "replay", save: save)
+    } catch {
+        fail("Cannot replay this file. Use a complete version 1 SensorReport JSON recording (up to 8 MiB).")
+    }
+}
+
+func capture(_ controller: Controller, _ probes: [Probe]) -> Recording {
     let system = ProcessInfo.processInfo
     let workers = max(1, min(3, system.activeProcessorCount - 1))
     let source = power()
-    var peak = 0.0
     func sample() -> [String: Double] {
         var values = [String: Double]()
         for probe in probes { values[probe.key] = controller.read(probe) }
@@ -402,7 +504,6 @@ func automatedReport(_ controller: Controller, _ probes: [Probe], identity: Stri
                                    stablePower: power() == source) {
             fail("Automatic test stopped. \(reason) You can still run a snapshot without --auto.")
         }
-        peak = max(peak, maximum ?? 0)
         return values
     }
 
@@ -412,12 +513,10 @@ func automatedReport(_ controller: Controller, _ probes: [Probe], identity: Stri
         fail("A built-in Metal device and shader compiler are required. Try a snapshot without --auto.")
     }
 
-    var samples = [[String: [Double]]]()
     var frames = [[String: Double]]()
     var batches = [Int]()
     for (index, trial) in Trial.schedule.enumerated() {
         note("[\(index + 1)/\(Trial.schedule.count)] \(trial.name) · \(trial.seconds)s")
-        var readings = [String: [Double]]()
         var completed = 0
         let start = system.systemUptime
         let clock = Date()
@@ -442,24 +541,28 @@ func automatedReport(_ controller: Controller, _ probes: [Probe], identity: Stri
                   abs(Date().timeIntervalSince(clock) - (system.systemUptime - start)) < 1 else {
                 fail("Sampling interrupted. Retry with the Mac awake.")
             }
-            if step > trial.seconds * 2 - 6 {
-                for (key, value) in values { readings[key, default: []].append(value) }
-            }
         }
         if trial.work == .gpu {
             guard completed > 0 else { fail("No Metal work completed.") }
             batches.append(completed)
         }
-        samples.append(readings)
     }
+    return Recording(probes: probes, source: source, workers: workers, memory: gpu.deviceType,
+                     batches: batches, frames: frames)
+}
+
+func render(_ recording: Recording, identity: String) -> [String] {
+    let probes = recording.probes
+    let (frames, samples) = recording.measurements()
+    let peak = frames.compactMap { $0.values.max() }.max() ?? 0
     let summary = ResponseSummary(probes, samples, frames: frames)
     let data = rows(probes, samples, summary: summary)
     guard !data.isEmpty else { fail("No stable temperature readings. Try a snapshot instead.") }
     note(summary.terminal)
     let headings = Trial.schedule.map { "\($0.name) (\($0.seconds)s)" }
-    let batchCounts = batches.map { String($0) }.joined(separator: ", ")
+    let batchCounts = recording.batches.map { String($0) }.joined(separator: ", ")
     let peakText = String(format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), peak)
-    let metadata = "\(identity) · Power: \(source) · CPU workers: \(workers) · Metal: \(gpu.deviceType)"
+    let metadata = "\(identity) · Power: \(recording.source) · CPU workers: \(recording.workers) · Metal: \(recording.memory)"
     let workload = "CPU target: 60 ms of work per 100 ms. GPU target: continuous Metal compute."
     var report: [String] = [
         "### FormnilKit automatic sensor report v3",
@@ -478,19 +581,36 @@ func automatedReport(_ controller: Controller, _ probes: [Probe], identity: Stri
     return report
 }
 
-func collect(_ phases: [Phase], automatic: Bool, save: Bool) {
-    let version = ProcessInfo.processInfo.operatingSystemVersion
-    let model = identity("hw.model")
-    let processor = identity("machdep.cpu.brand_string")
-    let os = "\(version.majorVersion).\(version.minorVersion).\(version.patchVersion)"
+func collect(_ phases: [Phase], automatic: Bool, save: Bool, record: Bool) {
     note("Local read-only report. Nothing is uploaded. Press Control-C to cancel.")
-    note("\(model) · \(processor) · macOS \(os)")
-    let unsupported = "No readable SMC temperature candidates. You can still report the three values above. Do not use sudo."
+    let host: String
+    if record {
+        guard !FileManager.default.fileExists(atPath: Recording.filename) else {
+            fail("Recording already exists. Move it before starting another test.")
+        }
+        host = Recording.anonymous
+        note("Recording enabled. The JSON contains unrounded temperatures and workload metadata.")
+    } else {
+        let version = ProcessInfo.processInfo.operatingSystemVersion
+        let os = "\(version.majorVersion).\(version.minorVersion).\(version.patchVersion)"
+        host = "\(identity("hw.model")) · \(identity("machdep.cpu.brand_string")) · macOS \(os)"
+        note(host)
+    }
+    let unsupported = "No readable SMC temperature candidates. Do not use sudo."
     guard let controller = Controller() else { fail(unsupported) }
     let probes = controller.discover()
     guard !probes.isEmpty else { fail(unsupported) }
     if automatic {
-        let report = automatedReport(controller, probes, identity: "\(model) · \(processor) · macOS \(os)")
+        let recording = capture(controller, probes)
+        let report = render(recording, identity: host)
+        if record {
+            do {
+                try recording.export()
+                note("Saved \(Recording.filename) locally. Review before sharing.")
+            } catch {
+                fail("Could not save a validated recording. Check folder permissions and existing files.")
+            }
+        }
         output(report, kind: "automatic", save: save)
         return
     }
@@ -519,7 +639,7 @@ func collect(_ phases: [Phase], automatic: Bool, save: Bool) {
     let report = [
         "### FormnilKit sensor report v1",
         "",
-        "\(model) · \(processor) · macOS \(os) · Power: \(sources.sorted().joined(separator: ", "))",
+        "\(host) · Power: \(sources.sorted().joined(separator: ", "))",
         "",
         "SMC candidates only. Median °C over the last 5 seconds of each phase, 1 Hz. Dash = fewer than 3 valid readings.",
         "",
@@ -591,21 +711,79 @@ let summary = ResponseSummary(fixture, simulated, frames: (0..<40).map { ["Tp00"
 check(summary.cpu.count == 2 && summary.gpu.isEmpty)
 check(summary.terminal.contains("CPU-responsive (2): Tp00 Ta00"))
 check(rows(fixture, simulated, summary: summary)[0].contains("| CPU-responsive |"))
+// Generate an independent nine-phase recording, including a missing sample.
+// No sensor connection or Metal device is needed in CI.
+func checkReplay(cpu: [Double?], fixture: [Probe]) throws {
+    var frames = [[String: Double]]()
+    for (i, phase) in Trial.schedule.enumerated() {
+        for tick in 0..<(phase.seconds * 2) {
+            let value = cpu[i]! + Double(tick) / 1024 + (phase.work == .cpu ? 1 : 0)
+            var row = ["Tp00": value, "Ta00": value + 0.5]
+            if i == 1 && tick == 10 { row.removeValue(forKey: "Ta00") }
+            frames.append(row)
+        }
+    }
+    let live = Recording(probes: fixture, source: "AC", workers: 2, memory: "unified memory",
+                         batches: [100, 102], frames: frames)
+    let data = try JSONEncoder().encode(live)
+    let decoded = try Recording.decode(data)
+    check(live == decoded)
+    let samples = decoded.measurements()
+    check(samples.frames == frames)
+    check(samples.phases.count == 9 && samples.phases[1]["Ta00"]?.count == 5)
+    check(samples.phases[1]["Tp00"]?.first == 37 + 6.0 / 1024)
+    let first = render(live, identity: Recording.anonymous)
+    let second = render(decoded, identity: Recording.anonymous)
+    check(first == second && first.contains("- CPU-responsive (2): `Tp00` `Ta00`"))
+    let json = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+    let allowed: Set<String> = ["version", "sampleHz", "phaseSeconds", "probes", "source",
+                                "workers", "memory", "batches", "samples"]
+    check(Set(json.keys) == allowed)
+    for probe in json["probes"] as! [[String: Any]] {
+        check(Set(probe.keys) == ["key", "encoding"])
+    }
+    let badFields: [String: Any] = [
+        "version": 2, "sampleHz": 0, "source": "unknown host", "workers": -1,
+        "probes": [["key": "Tp00", "encoding": "flt "], ["key": "Tp00", "encoding": "flt "]],
+        "samples": Array(live.samples.dropLast()), "phaseSeconds": [92], "batches": [0, 0]
+    ]
+    for (key, value) in badFields {
+        var bad = json
+        bad[key] = value
+        let invalid = try JSONSerialization.data(withJSONObject: bad)
+        check((try? Recording.decode(invalid)) == nil)
+    }
+    check((try? Recording.decode(Data(data.prefix(16)))) == nil)
+}
+try checkReplay(cpu: cpu, fixture: fixture)
 print("SensorReport checks passed")
 #else
-let arguments = CommandLine.arguments.dropFirst()
+let arguments = Array(CommandLine.arguments.dropFirst())
 let options = Set(arguments)
 if options == ["--help"] {
     print("""
-    swift SensorReport.swift [--auto | --compare] [--save]
+    swift SensorReport.swift [--auto [--record] | --compare] [--save]
+    swift SensorReport.swift --replay FILE [--save]
+    --record writes FormnilKit-recording.json and omits hardware identity from both outputs.
+    --replay scores the JSON offline. Add --save for FormnilKit-replay.md.
     Default: 5s snapshot. --compare: 40s guided comparison with your own activity.
     --auto runs two CPU and two GPU trials in about 92s and summarizes responses.
     --save creates FormnilKit-automatic.md, FormnilKit-snapshot.md or FormnilKit-comparison.md.
     Otherwise prints Markdown. No uploads. Never run with sudo.
     """)
-} else if arguments.count == options.count && options.isSubset(of: ["--compare", "--auto", "--save"]),
-          !options.isSuperset(of: ["--compare", "--auto"]) {
-    collect(options.contains("--compare") ? comparison : snapshot, automatic: options.contains("--auto"), save: options.contains("--save"))
+} else if arguments.first == "--replay", arguments.count == 2 || arguments.count == 3,
+          !arguments[1].hasPrefix("--"), arguments.count == 2 || arguments[2] == "--save" {
+    replay(arguments[1], save: arguments.count == 3)
+} else if arguments.count == options.count,
+          options.isSubset(of: ["--compare", "--auto", "--save", "--record"]),
+          !options.isSuperset(of: ["--compare", "--auto"]),
+          !options.contains("--record") || options.contains("--auto") {
+    if options.contains("--save") && options.contains("--record") &&
+        FileManager.default.fileExists(atPath: "FormnilKit-automatic.md") {
+        fail("Automatic report already exists. Move it before recording again.")
+    }
+    collect(options.contains("--compare") ? comparison : snapshot, automatic: options.contains("--auto"),
+            save: options.contains("--save"), record: options.contains("--record"))
 } else {
     fail("Use --help for options.")
 }
