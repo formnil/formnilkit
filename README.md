@@ -1,4 +1,4 @@
-# FormnilKit
+# <img src="logo.svg" width="36" height="36" align="absmiddle" alt=""> FormnilKit
 
 Map Mac temperature sensor keys to components in Swift. Your app supplies the readings. FormnilKit tells you what each key means on that Mac and how strong the evidence is.
 
