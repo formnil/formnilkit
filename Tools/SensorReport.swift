@@ -137,15 +137,17 @@ func median(_ samples: [Double]) -> Double? {
     return (sorted[(sorted.count - 1) / 2] + sorted[sorted.count / 2]) / 2
 }
 
-func rows(_ probes: [Probe], _ phases: [[String: [Double]]]) -> [String] {
+func rows(_ probes: [Probe], _ phases: [[String: [Double]]],
+          summary: ResponseSummary? = nil) -> [String] {
     probes.compactMap { probe in
         let values = phases.map { median($0[probe.key] ?? []) }
         guard values.contains(where: { $0 != nil }) else { return nil }
         let columns = values.map { value in
-            value.map { String(format: "%.2f", locale: Locale(identifier: "en_US_POSIX"), $0) } ?? "—"
+            value.map { String(format: "%.2f", locale: Locale(identifier: "en_US_POSIX"), ($0 * 100).rounded(.toNearestOrEven) / 100) } ?? "—"
         }
+        let result = summary?.responses[probe.key].map { "\($0.rawValue) | " } ?? ""
         return "| `\(probe.key)` | \(probe.encoding.rawValue.trimmingCharacters(in: .whitespaces)) | " +
-            columns.joined(separator: " | ") + " |"
+            result + columns.joined(separator: " | ") + " |"
     }
 }
 
@@ -240,6 +242,85 @@ func stopReason(maximum: Double?, nominal: Bool, stablePower: Bool) -> String? {
     return nil
 }
 
+/// Compare each load with its own immediately preceding baseline.
+/// Round before scoring so a reader can reproduce the result from the Markdown table.
+struct ResponseSummary {
+    enum Response: String {
+        case cpu = "CPU-responsive"
+        case gpu = "GPU-responsive"
+        case inconclusive = "Inconclusive"
+        case incomplete = "Incomplete"
+    }
+    private(set) var responses = [String: Response]()
+    var cpu = [String]()
+    var gpu = [String]()
+    var inconclusive = 0
+    var incomplete = 0
+
+    static func classify(_ medians: [Double?]) -> Response {
+        guard medians.count == Trial.schedule.count else { return .incomplete }
+        let values = medians.compactMap { $0 }
+        guard values.count == medians.count else { return .incomplete }
+        let hundredths = values.map { Int(($0 * 100).rounded(.toNearestOrEven)) }
+        let rises = stride(from: 1, to: 8, by: 2).map { hundredths[$0] - hundredths[$0 - 1] }
+        let cpu = [rises[0], rises[3]]
+        let gpu = [rises[1], rises[2]]
+        func separates(_ target: [Int], _ other: [Int]) -> Bool {
+            guard let weakest = target.min(), let strongest = other.max() else { return false }
+            return weakest >= 600 && weakest - strongest >= 400
+        }
+        if separates(cpu, gpu) { return .cpu }
+        if separates(gpu, cpu) { return .gpu }
+        return .inconclusive
+    }
+
+    init(_ probes: [Probe], _ phases: [[String: [Double]]]) {
+        for probe in probes {
+            let medians = phases.map { median($0[probe.key] ?? []) }
+            guard medians.contains(where: { $0 != nil }) else { continue }
+            let response = Self.classify(medians)
+            responses[probe.key] = response
+            switch response {
+            case .cpu: cpu.append(probe.key)
+            case .gpu: gpu.append(probe.key)
+            case .inconclusive: inconclusive += 1
+            case .incomplete: incomplete += 1
+            }
+        }
+    }
+
+    var terminal: String {
+        func list(_ keys: [String]) -> String {
+            keys.isEmpty ? "none" : keys.joined(separator: " ")
+        }
+        return """
+        Workload responses · \(responses.count) keys
+        CPU-responsive (\(cpu.count)): \(list(cpu))
+        GPU-responsive (\(gpu.count)): \(list(gpu))
+        Inconclusive: \(inconclusive) · Incomplete: \(incomplete)
+        Workload responses alone cannot identify a sensor’s physical location.
+        """
+    }
+
+    var markdown: [String] {
+        func list(_ keys: [String]) -> String {
+            keys.isEmpty ? "none" : keys.map { "`\($0)`" }.joined(separator: " ")
+        }
+        return [
+            "#### Workload responses",
+            "",
+            "- CPU-responsive (\(cpu.count)): \(list(cpu))",
+            "- GPU-responsive (\(gpu.count)): \(list(gpu))",
+            "- Inconclusive: \(inconclusive)",
+            "- Incomplete: \(incomplete)",
+            "",
+            "Both rises must reach 6 °C above their own baselines and exceed the largest rise under the other workload by at least 4 °C. All nine phase medians are required.",
+            "These are candidates for review. Shared heating and unrelated activity can affect the result.",
+            ""
+        ]
+    }
+}
+
 func automatedReport(_ controller: Controller, _ probes: [Probe], identity: String) -> [String] {
     let system = ProcessInfo.processInfo
     let workers = max(1, min(3, system.activeProcessorCount - 1))
@@ -301,21 +382,23 @@ func automatedReport(_ controller: Controller, _ probes: [Probe], identity: Stri
         }
         samples.append(readings)
     }
-    let data = rows(probes, samples)
+    let summary = ResponseSummary(probes, samples)
+    let data = rows(probes, samples, summary: summary)
     guard !data.isEmpty else { fail("No stable temperature readings. Try a snapshot instead.") }
+    note(summary.terminal)
     let headings = Trial.schedule.map { "\($0.name) (\($0.seconds)s)" }
     return [
-        "### FormnilKit automatic sensor report v1",
+        "### FormnilKit automatic sensor report v2",
         "",
         "\(identity) · Power: \(source) · CPU workers: \(workers) · Metal: \(gpu.deviceType)",
         "",
         "CPU target: 75 ms of work per 100 ms. GPU target: continuous Metal compute. Completed Metal batches: \(batches.map(String.init).joined(separator: ", ")). Highest candidate: \(peak.formatted(.number.precision(.fractionLength(1)))) °C.",
         "",
         "SMC candidates only. Median °C of the final six samples per phase at 2 Hz. Dash = fewer than three valid samples.",
-        "Compare each activity with the baseline immediately before it. A response alone does not identify a component.",
         "",
-        "| Key | Type | " + headings.joined(separator: " | ") + " |",
-        "| --- | --- |" + String(repeating: " ---: |", count: headings.count)
+    ] + summary.markdown + [
+        "| Key | Type | Response | " + headings.joined(separator: " | ") + " |",
+        "| --- | --- | --- |" + String(repeating: " ---: |", count: headings.count)
     ] + data
 }
 
@@ -408,6 +491,20 @@ check(stopReason(maximum: 90, nominal: true, stablePower: true) != nil)
 check(stopReason(maximum: nil, nominal: true, stablePower: true) != nil)
 check(stopReason(maximum: 35, nominal: false, stablePower: true) != nil)
 check(stopReason(maximum: 35, nominal: true, stablePower: false) != nil)
+let boundaries: [Double?] = [30, 36, 31, 33, 32, 33, 34, 40, 30]
+check(ResponseSummary.classify(boundaries) == .cpu)
+check(ResponseSummary.classify([30, 31, 32, 40, 33, 43, 34, 35, 37]) == .gpu)
+check(ResponseSummary.classify([30, 35.99, 31, 33, 32, 33, 34, 40, 30]) == .inconclusive)
+check(ResponseSummary.classify([30, 36, 31, 33.01, 32, 33, 34, 40, 30]) == .inconclusive)
+check(ResponseSummary.classify([30, 38, nil, 33, 32, 33, 34, 40, 30]) == .incomplete)
+check(ResponseSummary.classify([]) == .incomplete)
+let simulated = boundaries.map { value in
+    ["Tp00": Array(repeating: value!, count: 6), "Ta00": [34.0, 34.0, 34.0]]
+}
+let summary = ResponseSummary(fixture, simulated)
+check(summary.cpu == ["Tp00"] && summary.gpu.isEmpty && summary.inconclusive == 1)
+check(summary.terminal.contains("CPU-responsive (1): Tp00"))
+check(rows(fixture, simulated, summary: summary)[0].contains("| CPU-responsive |"))
 print("SensorReport checks passed")
 #else
 let arguments = CommandLine.arguments.dropFirst()
@@ -416,7 +513,7 @@ if options == ["--help"] {
     print("""
     swift SensorReport.swift [--auto | --compare] [--save]
     Default: 5s snapshot. --compare: 40s guided comparison with your own activity.
-    --auto runs two CPU and two GPU trials with idle periods for about 92s.
+    --auto runs two CPU and two GPU trials in about 92s and summarizes responses.
     --save creates FormnilKit-automatic.md, FormnilKit-snapshot.md or FormnilKit-comparison.md.
     Otherwise prints Markdown. No uploads. Never run with sudo.
     """)
