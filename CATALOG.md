@@ -1,6 +1,6 @@
 # Sensor mappings
 
-[FormnilKit](README.md) · [Evidence](#evidence) · [Swift examples](#swift-examples) · [Fan and USB coverage](#fan-placement-and-usb-ports)
+[FormnilKit](README.md) · [JSON and schema](Data/README.md) · [Evidence](#evidence) · [Swift examples](#swift-examples) · [Fan and USB coverage](#fan-placement-and-usb-ports)
 
 Match **both** the model ID and processor string. Run this in Terminal to see yours.
 

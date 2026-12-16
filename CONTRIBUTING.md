@@ -160,11 +160,19 @@ Use Swift 6 on macOS 14 or later. No sibling checkout or network access is neede
 
 1. For an identity, cite the model reference in [Models.swift](Sources/FormnilKit/Catalog/Models.swift). For measured mappings, add the exact configuration to [Measurements.swift](Sources/FormnilKit/Catalog/Measurements.swift) and link the supporting evidence in [Evidence.swift](Sources/FormnilKit/Catalog/Evidence.swift). Include only de-identified aggregate results, methods and limitations.
 2. Test the matching configuration, a different model with the same chip and a different chip with the same model. Check evidence levels, case-sensitive keys and unknown results. Update the [coverage assertions](Tests/FormnilKitTests/CatalogTests.swift) if totals change.
-3. Run the following from the repository root. Commit the regenerated catalog with the data. CI checks the tables for drift.
+3. Run the following from the repository root. Commit the regenerated Markdown, JSON and schema together. Edit the Swift sources to change mappings. CI rejects drift in any generated file.
    ```sh
-   swift test
    Tools/update-catalog.sh
-   git diff -- CATALOG.md
+   swift test
+   git diff -- CATALOG.md Data/sensors.json Data/sensors.schema.json
+   ```
+
+4. To run the independent JSON checks locally, use an isolated Python environment. The Swift package and generator have no Python dependency.
+
+   ```sh
+   python3 -m venv local/schema-env
+   local/schema-env/bin/python -m pip install jsonschema==4.25.1
+   local/schema-env/bin/python Tools/validate_catalog.py
    ```
 
 ### Reproduce the FixStat import

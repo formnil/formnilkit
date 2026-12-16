@@ -2,7 +2,7 @@
 
 FormnilKit maps Mac temperature sensor keys to components in Swift. Your app reads the sensors. FormnilKit matches the exact Mac model and processor and tells you how well each mapping is supported.
 
-[Browse mappings by Mac](CATALOG.md) · [Evidence levels](CATALOG.md#evidence) · [Contribute readings](CONTRIBUTING.md#collect-sensor-readings)
+[Browse mappings by Mac](CATALOG.md) · [JSON and schema](Data/README.md) · [Contribute readings](CONTRIBUTING.md#collect-sensor-readings)
 
 ## Install
 
@@ -12,7 +12,7 @@ In Xcode, add `https://github.com/formnil/formnilkit.git` as a package dependenc
 
 ```swift
 // Package dependencies
-.package(url: "https://github.com/formnil/formnilkit.git", exact: "0.1.0")
+.package(url: "https://github.com/formnil/formnilkit.git", exact: "0.2.0")
 
 // Target dependencies
 .product(name: "FormnilKit", package: "formnilkit")
