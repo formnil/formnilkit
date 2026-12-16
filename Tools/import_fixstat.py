@@ -46,16 +46,14 @@ for model, record in sorted(json.loads(data)["models"].items()):
         target.setdefault(zone, []).append(key)
     if zones or documented:
         chip = record["chip"]
-        lines.append(f'        Machine(model: "{model}", processor: "{chip}"): SensorMap(source: .fixStat, keys: [')
-        for zone, keys in sorted(zones.items()):
-            lines.append(f'            .{zone}: {json.dumps(sorted(keys))},')
-        if documented:
-            if zones:
-                lines.append("        ], estimates: [")
-            else:
-                lines[-1] += ":], estimates: ["
-            for zone, keys in sorted(documented.items()):
-                lines.append(f'            .{zone}: {json.dumps(sorted(keys))},')
+        lines.append(f'        Machine(model: "{model}", processor: "{chip}"): SensorMap([')
+        for source, entries in [("fixStat", zones), ("fixStatEstimate", documented)]:
+            if not entries:
+                continue
+            lines.append(f"            (.{source}, [")
+            for zone, keys in sorted(entries.items()):
+                lines.append(f'                .{zone}: {json.dumps(sorted(keys))},')
+            lines.append("            ]),")
         lines.append("        ]),")
         print(model, len(seen))
         total += len(seen)
