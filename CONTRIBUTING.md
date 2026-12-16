@@ -15,7 +15,47 @@ A model ID, processor string and macOS version are enough to request coverage. D
 
 **Issues are public.** Copy only the values, without the Terminal prompt. Omit serial numbers, UUIDs, device IDs, account names, file paths, network addresses and other identifying details. Please leave out screenshots and full system reports.
 
-## Share a measurement
+## Collect sensor readings
+
+[SensorReport.swift](Tools/SensorReport.swift) is an optional, standalone Terminal tool for macOS with Swift 6 installed. It discovers candidate keys directly from AppleSMC, even on Macs with no known mappings. It never changes settings, starts workloads or sends data. The Swift interpreter may use its normal build cache.
+
+### Five-second snapshot
+
+1. Open [the source file](Tools/SensorReport.swift) and choose **Download raw file** in GitHub. Save it as `SensorReport.swift` in Downloads. You can review the entire program before running it.
+2. Open Terminal and run the following commands. If you don't have the Swift tools installed, the [basic hardware report](#report-a-mac-without-writing-code) is still helpful.
+   ```sh
+   cd ~/Downloads
+   swift SensorReport.swift --save
+   ```
+3. Open `FormnilKit-snapshot.md` in Downloads with TextEdit. Check the model, processor and macOS version. The table lists candidate keys, encoding and median temperature in °C. A snapshot helps establish which keys exist. It cannot identify the component behind each key.
+
+Omit `--save` to print the report in Terminal. The tool never replaces an existing report. Rename the previous file before repeating a run. Press Control-C to cancel.
+
+### Guided comparison
+
+To investigate a possible association, choose **one** ordinary activity you can start and stop, such as playing a local video. Prepare it first, keep Terminal visible and keep the power source unchanged. Run this in the same folder.
+
+```sh
+swift SensorReport.swift --compare --save
+```
+
+| Prompt | Duration | What to do |
+| --- | ---: | --- |
+| Idle | 10 seconds | Leave the Mac idle. |
+| Active | 15 seconds | Start the activity when prompted. |
+| Recovery | 15 seconds | Stop it and leave the Mac idle again. |
+
+The tool records one reading per second in the final five seconds of each phase. It saves the median of at least three valid samples or a dash if too few were available. It does not monitor apps or detect whether you followed the prompts. Describe what you did, including any delay or unrelated activity. A repeat after cooldown and a comparison with a different activity help separate possible causes.
+
+### Review and share
+
+Open `FormnilKit-comparison.md` or `FormnilKit-snapshot.md` locally. The report contains model, processor, macOS version, power source, phase durations and aggregate candidate readings. It excludes serial numbers, filenames, usernames and network details. Review it before posting. Paste the Markdown into the **SensorReport output** field of a [hardware report](https://github.com/formnil/formnilkit/issues/new?template=hardware.yml). Include the activity in **What did you observe?** You can share just the header and relevant rows.
+
+### Limitations
+
+AppleSMC is undocumented. The tool accepts only four-character alphanumeric keys starting with uppercase T, with float or signed 8.8 encoding and readings from 1 to 125 °C. These are filters for candidate data. Some keys may represent other values, and some Macs expose different formats or only named HID sensors. If nothing is readable, report the three system values above. Never run the tool with sudo or change security settings.
+
+## Share a measurement from another tool
 
 If your existing monitoring tool shows raw keys, include the exact key or complete HID service name and the tool version. A label like “CPU 1” alone cannot establish a mapping. Tell us what you expected and what you observed.
 

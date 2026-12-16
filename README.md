@@ -2,7 +2,7 @@
 
 Map Mac temperature sensor keys to components in Swift. Your app supplies the readings. FormnilKit tells you what each key means on that Mac and how strong the evidence is.
 
-[Install](#swift-package) · [Browse by Mac](#sensor-mappings) · [Report a Mac](https://github.com/formnil/formnilkit/issues/new?template=hardware.yml) · [Evidence](#evidence)
+[Install](#swift-package) · [Browse by Mac](#sensor-mappings) · [Collect readings](CONTRIBUTING.md#collect-sensor-readings) · [Report a Mac](https://github.com/formnil/formnilkit/issues/new?template=hardware.yml) · [Evidence](#evidence)
 
 ## Same key, different evidence
 
@@ -50,6 +50,16 @@ if let map = mac.sensors {
     print("No SMC map for", mac.model, mac.processor)
 }
 ```
+
+## Collect readings on another Mac
+
+The optional [SensorReport tool](Tools/SensorReport.swift) discovers candidate temperature keys even when your Mac has no catalog entry. It runs separately from the library. From a checkout with Swift installed, run the following command.
+
+```sh
+swift Tools/SensorReport.swift --save
+```
+
+The five-second snapshot stays on your Mac. For instructions without cloning, a guided activity comparison and how to share the results, see [collect sensor readings](CONTRIBUTING.md#collect-sensor-readings).
 
 ## Sensor mappings
 

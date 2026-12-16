@@ -15,6 +15,7 @@ body:
         ```
 
         A missing Mac is enough for a coverage request. You can leave the measurement fields blank.
+        To include readings, follow the [SensorReport instructions](https://github.com/formnil/formnilkit/blob/main/CONTRIBUTING.md#collect-sensor-readings).
   - type: dropdown
     id: kind
     attributes:
@@ -23,6 +24,7 @@ body:
         - My Mac or processor configuration is missing
         - A component or sensor key is missing
         - A label or evidence level looks wrong
+        - I have a sensor snapshot or activity comparison
         - I can confirm an existing mapping
         - I have a fan or USB observation
     validations:
@@ -60,6 +62,11 @@ body:
     attributes:
       label: What did you observe?
       description: Include the tool and version, expected and actual labels, and any public source. For measurements, summarize idle, activity and recovery with units, duration, power source and repeats. Mention other components that changed.
+  - type: textarea
+    id: report
+    attributes:
+      label: SensorReport output
+      description: Paste the reviewed Markdown report or a few relevant rows. Describe the activity above if you ran a comparison. Leave out terminal prompts and raw logs.
   - type: checkboxes
     id: privacy
     attributes:
