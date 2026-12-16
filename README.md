@@ -62,14 +62,15 @@ swift Tools/SensorReport.swift --auto --save
 Leave the Mac idle for about 92 seconds. SensorReport runs two CPU trials and two Metal GPU trials, then compares each reading with its idle baseline. Here’s an illustrative Terminal summary.
 
 ```text
-Workload responses · 5 keys
+Workload responses · 9 keys
 CPU-responsive (2): Tp00 Tp04
-GPU-responsive (1): Tg04
+GPU-responsive (2): Tg04 Tg0C
+Secondary responses: 1 · Possible aliases: 2
 Inconclusive: 1 · Incomplete: 1
 Workload responses alone cannot identify a sensor’s physical location.
 ```
 
-The same summary and all phase readings are in `FormnilKit-automatic.md`. Review the file before sharing it. Nothing is uploaded. Omit `--auto` for a passive five-second snapshot.
+The same summary and rounded phase medians are in `FormnilKit-automatic.md`. Review the file before sharing it. Nothing is uploaded. Omit `--auto` for a passive five-second snapshot.
 
 [Download and run without cloning](CONTRIBUTING.md#collect-sensor-readings) · [Example report](CONTRIBUTING.md#example-report) · [Submit readings](https://github.com/formnil/formnilkit/issues/new?template=hardware.yml)
 

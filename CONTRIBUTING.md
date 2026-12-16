@@ -30,26 +30,31 @@ A model ID, processor string and macOS version are enough to request coverage. D
 3. Leave the Mac awake and idle for about 92 seconds. Keep the same power source. The CPU and GPU will be busy briefly. No clicking, switching apps or timing is needed. Press Control-C to cancel.
 4. Read the automatic summary in Terminal. Open `FormnilKit-automatic.md` in Downloads with TextEdit to see the same summary and each key’s measurements. [Review and share](#review-and-share) the report if you choose.
 
-The tool runs CPU, GPU, GPU and CPU trials in that order. Each trial has six seconds of work after a fresh idle baseline. The first three baselines last 12 seconds each. The fourth lasts 22 seconds to allow extra cooling after GPU work. A final ten seconds records recovery. CPU trials use up to three workers in 75 ms bursts separated by 25 ms of rest to limit shared heating. GPU trials submit continuous compute batches to the default Metal device. The report gives completed Metal batch counts, not GPU utilization. Each temperature is the median of the last six samples in a phase at two samples per second. A dash means fewer than three valid samples.
+The tool runs CPU, GPU, GPU and CPU trials in that order. Each trial has six seconds of work after a fresh idle baseline. The first three baselines last 12 seconds each. The fourth lasts 22 seconds to allow extra cooling after GPU work. A final ten seconds records recovery. CPU trials use up to three workers in 60 ms bursts separated by 40 ms of rest to limit shared heating. GPU trials submit continuous compute batches to the default Metal device. The report gives completed Metal batch counts, not GPU utilization. Each temperature is the median of the last six samples in a phase at two samples per second. A dash means fewer than three valid samples.
 
 If macOS thermal pressure rises above nominal, a readable candidate reaches 90 °C, the power source changes or sampling is interrupted, the test stops without saving a partial run. The cutoff is a test precaution. If the Mac cannot run the Metal workload or the test stops, use the passive snapshot below.
 
 ### Reading the automatic summary
 
-SensorReport calculates the change from the immediately preceding baseline for each trial. It scores the rounded phase medians shown in the report.
+SensorReport compares each workload with its immediately preceding baseline using the unrounded phase medians. Both rises must reach 6 °C. The weaker rise must beat the other workload’s strongest rise by at least 2 °C and at least 40%. Both workloads use the same rule.
 
-| Result | Rule |
+It then checks the full traces, including idle and recovery. The scorer receives only temperatures. It does not use model identifiers, sensor names, catalog entries or expected counts. These are experimental screening rules developed using one M5 MacBook Pro. Other machines may have isolated sensors or coarser measurements.
+
+| Result | Meaning |
 | --- | --- |
-| CPU-responsive | Both CPU rises are at least 6 °C and the smaller exceeds the largest GPU rise by at least 4 °C. |
-| GPU-responsive | Both GPU rises are at least 6 °C and the smaller exceeds the largest CPU rise by at least 4 °C. |
-| Inconclusive | All phases have readings, but neither rule passed. |
-| Incomplete | At least one of the nine phase medians is missing. Keys with no usable medians are omitted. |
+| CPU-responsive or GPU-responsive | The key passed the workload comparison, strength and peer checks. |
+| Secondary response | The workload comparison passed but the response was weaker or lacked a distinct peer. |
+| Possible alias | The workload comparison passed but the value exactly matched at least one other channel in at least 90% of its valid samples. The matching channel may vary. |
+| Inconclusive | Neither workload won the comparison consistently. |
+| Incomplete | A phase median was missing or a candidate had fewer than 90% of the expected samples. Keys with no usable medians are omitted. |
 
-These thresholds screen for repeatable responses. Nearby components can warm together, and the rules may miss real probes. A result does not change the catalog or its evidence levels. Reports with no clear responses are still useful. You can submit the file without interpreting the table yourself.
+For each workload, the strength check requires a mean rise at least 70% of the strongest remaining candidate’s mean rise. A peer must pass the same workload and strength checks, overlap on at least 80% of the sample times and differ by no more than 0.8 °C on average in absolute terms. Possible aliases do not count as peers.
+
+The Markdown report includes the decisions and rounded phase medians. Full traces are discarded after scoring, so the report alone cannot reproduce all checks. Shared heating can still produce a match. Isolated or duplicated readings can be real sensors. The collector never changes the catalog or its evidence levels.
 
 ### Example report
 
-Illustrative values in °C, abbreviated to show the four comparisons. The saved file also includes the key encoding, model, processor, macOS, power source and workload details.
+Two illustrative rows in °C from a larger report. Qualifying peer rows are omitted. The saved file also includes the key encoding, model, processor, macOS, power source and workload details.
 
 | Key | Response | Base 1 | CPU 1 | Base 2 | GPU 1 | Base 3 | GPU 2 | Base 4 | CPU 2 | Recovery |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
