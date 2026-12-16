@@ -243,46 +243,111 @@ func stopReason(maximum: Double?, nominal: Bool, stablePower: Bool) -> String? {
 }
 
 /// Compare each load with its own immediately preceding baseline.
-/// Round before scoring so a reader can reproduce the result from the Markdown table.
+/// Screen using the unrounded local traces. Only aggregate results leave memory.
 struct ResponseSummary {
     enum Response: String {
         case cpu = "CPU-responsive"
         case gpu = "GPU-responsive"
+        case isolated = "Secondary response"
+        case shared = "Possible alias"
         case inconclusive = "Inconclusive"
         case incomplete = "Incomplete"
     }
     private(set) var responses = [String: Response]()
     var cpu = [String]()
     var gpu = [String]()
+    var secondary = [String]()
+    var shared = [String]()
     var inconclusive = 0
     var incomplete = 0
 
-    static func classify(_ medians: [Double?]) -> Response {
-        guard medians.count == Trial.schedule.count else { return .incomplete }
-        let values = medians.compactMap { $0 }
-        guard values.count == medians.count else { return .incomplete }
-        let hundredths = values.map { Int(($0 * 100).rounded(.toNearestOrEven)) }
-        let rises = stride(from: 1, to: 8, by: 2).map { hundredths[$0] - hundredths[$0 - 1] }
-        let cpu = [rises[0], rises[3]]
-        let gpu = [rises[1], rises[2]]
-        func separates(_ target: [Int], _ other: [Int]) -> Bool {
-            guard let weakest = target.min(), let strongest = other.max() else { return false }
-            return weakest >= 600 && weakest - strongest >= 400
+    // A common rise across both workloads is weak evidence even when it is large.
+    struct Contrast {
+        let response: Response
+        let strength: Double
+
+        init(_ medians: [Double?]) {
+            let values = medians.compactMap { $0 }
+            guard medians.count == Trial.schedule.count, values.count == medians.count else {
+                response = .incomplete
+                strength = 0
+                return
+            }
+            let rises = stride(from: 1, to: 8, by: 2).map { values[$0] - values[$0 - 1] }
+            let cpu = [rises[0], rises[3]]
+            let gpu = [rises[1], rises[2]]
+            func separates(_ target: [Double], _ other: [Double]) -> Bool {
+                guard let weakest = target.min(), let strongest = other.max() else { return false }
+                return weakest >= 6 && weakest - strongest >= 2 && weakest >= 1.4 * strongest
+            }
+            if separates(cpu, gpu) { response = .cpu }
+            else if separates(gpu, cpu) { response = .gpu }
+            else { response = .inconclusive }
+            strength = (response == .cpu ? cpu : gpu).reduce(0, +) / 2
         }
-        if separates(cpu, gpu) { return .cpu }
-        if separates(gpu, cpu) { return .gpu }
-        return .inconclusive
     }
 
-    init(_ probes: [Probe], _ phases: [[String: [Double]]]) {
-        for probe in probes {
-            let medians = phases.map { median($0[probe.key] ?? []) }
-            guard medians.contains(where: { $0 != nil }) else { continue }
-            let response = Self.classify(medians)
+    // Look for a similarly responding channel with a distinct trace. A channel
+    // that mirrors other keys can be an aggregate even if its source changes.
+    static func screen(_ phases: [[Double?]], traces: [[Double?]]) -> [Response] {
+        precondition(phases.count == traces.count)
+        let contrasts = phases.map(Contrast.init)
+        var identical = [Int](repeating: 0, count: traces.count)
+        let ticks = traces.first?.count ?? 0
+        for tick in 0..<ticks {
+            var counts = [Double: Int]()
+            for trace in traces {
+                if let value = trace[tick] { counts[value, default: 0] += 1 }
+            }
+            for index in traces.indices {
+                if let value = traces[index][tick], counts[value, default: 0] > 1 {
+                    identical[index] += 1
+                }
+            }
+        }
+        var decisions = contrasts.map(\.response)
+        for target in [Response.cpu, .gpu] {
+            let candidates = contrasts.indices.filter { contrasts[$0].response == target }
+            var distinct = [Int]()
+            for i in candidates {
+                let valid = traces[i].compactMap { $0 }.count
+                if ticks < 24 || valid * 10 < ticks * 9 { decisions[i] = .incomplete }
+                else if identical[i] * 10 >= valid * 9 { decisions[i] = .shared }
+                else { distinct.append(i) }
+            }
+            guard let peak = distinct.map({ contrasts[$0].strength }).max() else { continue }
+            let strong = distinct.filter { contrasts[$0].strength >= 0.70 * peak }
+            for i in distinct {
+                let hasPeer = strong.contains(i) && strong.contains { j in
+                    guard i != j else { return false }
+                    var distance = 0.0
+                    var pairs = 0
+                    for (a, b) in zip(traces[i], traces[j]) {
+                        guard let a, let b else { continue }
+                        pairs += 1
+                        distance += abs(a - b)
+                    }
+                    return pairs * 10 >= ticks * 8 && distance <= 0.8 * Double(pairs)
+                }
+                if !hasPeer { decisions[i] = .isolated }
+            }
+        }
+        return decisions
+    }
+
+    init(_ probes: [Probe], _ phases: [[String: [Double]]], frames: [[String: Double]]) {
+        let medians = probes.map { probe in phases.map { median($0[probe.key] ?? []) } }
+        let traces = probes.map { probe in frames.map { $0[probe.key] } }
+        let decisions = Self.screen(medians, traces: traces)
+        for (i, probe) in probes.enumerated() {
+            guard medians[i].contains(where: { $0 != nil }) else { continue }
+            let response = decisions[i]
             responses[probe.key] = response
             switch response {
             case .cpu: cpu.append(probe.key)
             case .gpu: gpu.append(probe.key)
+            case .isolated: secondary.append(probe.key)
+            case .shared: shared.append(probe.key)
             case .inconclusive: inconclusive += 1
             case .incomplete: incomplete += 1
             }
@@ -297,6 +362,7 @@ struct ResponseSummary {
         Workload responses · \(responses.count) keys
         CPU-responsive (\(cpu.count)): \(list(cpu))
         GPU-responsive (\(gpu.count)): \(list(gpu))
+        Secondary responses: \(secondary.count) · Possible aliases: \(shared.count)
         Inconclusive: \(inconclusive) · Incomplete: \(incomplete)
         Workload responses alone cannot identify a sensor’s physical location.
         """
@@ -311,10 +377,12 @@ struct ResponseSummary {
             "",
             "- CPU-responsive (\(cpu.count)): \(list(cpu))",
             "- GPU-responsive (\(gpu.count)): \(list(gpu))",
+            "- Secondary responses (\(secondary.count)): \(list(secondary))",
+            "- Possible aliases (\(shared.count)): \(list(shared))",
             "- Inconclusive: \(inconclusive)",
             "- Incomplete: \(incomplete)",
             "",
-            "Both rises must reach 6 °C above their own baselines and exceed the largest rise under the other workload by at least 4 °C. All nine phase medians are required.",
+            "Both rises must reach 6 °C and beat the other workload by at least 2 °C and 40%. Primary responses also require strength and a distinct peer trace. See the contribution guide for the screening rules.",
             "These are candidates for review. Shared heating and unrelated activity can affect the result.",
             ""
         ]
@@ -345,6 +413,7 @@ func automatedReport(_ controller: Controller, _ probes: [Probe], identity: Stri
     }
 
     var samples = [[String: [Double]]]()
+    var frames = [[String: Double]]()
     var batches = [Int]()
     for (index, trial) in Trial.schedule.enumerated() {
         note("[\(index + 1)/\(Trial.schedule.count)] \(trial.name) · \(trial.seconds)s")
@@ -362,12 +431,13 @@ func automatedReport(_ controller: Controller, _ probes: [Probe], identity: Stri
                 // Limit shared package heating so the GPU comparison remains informative.
                 for pulse in 0..<5 {
                     let end = deadline - Double(4 - pulse) / 10
-                    let pause = end - 0.075 - system.systemUptime
+                    let pause = end - 0.060 - system.systemUptime
                     if pause > 0 { Thread.sleep(forTimeInterval: pause) }
                     exerciseCPU(workers: workers, until: end)
                 }
             }
             let values = sample()
+            frames.append(values)
             guard system.systemUptime - deadline < 0.4,
                   abs(Date().timeIntervalSince(clock) - (system.systemUptime - start)) < 1 else {
                 fail("Sampling interrupted. Retry with the Mac awake.")
@@ -382,17 +452,17 @@ func automatedReport(_ controller: Controller, _ probes: [Probe], identity: Stri
         }
         samples.append(readings)
     }
-    let summary = ResponseSummary(probes, samples)
+    let summary = ResponseSummary(probes, samples, frames: frames)
     let data = rows(probes, samples, summary: summary)
     guard !data.isEmpty else { fail("No stable temperature readings. Try a snapshot instead.") }
     note(summary.terminal)
     let headings = Trial.schedule.map { "\($0.name) (\($0.seconds)s)" }
     return [
-        "### FormnilKit automatic sensor report v2",
+        "### FormnilKit automatic sensor report v3",
         "",
         "\(identity) · Power: \(source) · CPU workers: \(workers) · Metal: \(gpu.deviceType)",
         "",
-        "CPU target: 75 ms of work per 100 ms. GPU target: continuous Metal compute. Completed Metal batches: \(batches.map(String.init).joined(separator: ", ")). Highest candidate: \(peak.formatted(.number.precision(.fractionLength(1)))) °C.",
+        "CPU target: 60 ms of work per 100 ms. GPU target: continuous Metal compute. Completed Metal batches: \(batches.map(String.init).joined(separator: ", ")). Highest candidate: \(peak.formatted(.number.precision(.fractionLength(1)))) °C.",
         "",
         "SMC candidates only. Median °C of the final six samples per phase at 2 Hz. Dash = fewer than three valid samples.",
         "",
@@ -491,19 +561,29 @@ check(stopReason(maximum: 90, nominal: true, stablePower: true) != nil)
 check(stopReason(maximum: nil, nominal: true, stablePower: true) != nil)
 check(stopReason(maximum: 35, nominal: false, stablePower: true) != nil)
 check(stopReason(maximum: 35, nominal: true, stablePower: false) != nil)
-let boundaries: [Double?] = [30, 36, 31, 33, 32, 33, 34, 40, 30]
-check(ResponseSummary.classify(boundaries) == .cpu)
-check(ResponseSummary.classify([30, 31, 32, 40, 33, 43, 34, 35, 37]) == .gpu)
-check(ResponseSummary.classify([30, 35.99, 31, 33, 32, 33, 34, 40, 30]) == .inconclusive)
-check(ResponseSummary.classify([30, 36, 31, 33.01, 32, 33, 34, 40, 30]) == .inconclusive)
-check(ResponseSummary.classify([30, 38, nil, 33, 32, 33, 34, 40, 30]) == .incomplete)
-check(ResponseSummary.classify([]) == .incomplete)
-let simulated = boundaries.map { value in
-    ["Tp00": Array(repeating: value!, count: 6), "Ta00": [34.0, 34.0, 34.0]]
+let cpu: [Double?] = [30, 36, 31, 33, 32, 33, 34, 40, 30]
+let gpu: [Double?] = [30, 31, 32, 40, 33, 43, 34, 35, 37]
+let weak: [Double?] = [30, 35.99, 31, 33, 32, 33, 34, 40, 30]
+let mixed: [Double?] = [30, 40, 31, 39, 32, 33, 34, 44, 30]
+check(ResponseSummary.Contrast(cpu).response == .cpu)
+check(ResponseSummary.Contrast(gpu).response == .gpu)
+check(ResponseSummary.Contrast(weak).response == .inconclusive)
+check(ResponseSummary.Contrast(mixed).response == .inconclusive)
+check(ResponseSummary.Contrast([]).response == .incomplete)
+let trace: [Double?] = (0..<40).map { Double($0) }
+let peer: [Double?] = (0..<40).map { Double($0) + 0.5 }
+let remote: [Double?] = (0..<40).map { Double($0) + 5 }
+check(ResponseSummary.screen([cpu, cpu, cpu], traces: [trace, peer, remote]) == [.cpu, .cpu, .isolated])
+check(ResponseSummary.screen([gpu, gpu], traces: [peer, trace]) == [.gpu, .gpu])
+check(ResponseSummary.screen([cpu, cpu], traces: [trace, trace]) == [.shared, .shared])
+check(ResponseSummary.screen([cpu, gpu], traces: [trace, peer]) == [.isolated, .isolated])
+check(ResponseSummary.screen([gpu], traces: [[]]) == [.incomplete])
+let simulated = cpu.map { value in
+    ["Tp00": Array(repeating: value!, count: 6), "Ta00": Array(repeating: value! + 0.5, count: 6)]
 }
-let summary = ResponseSummary(fixture, simulated)
-check(summary.cpu == ["Tp00"] && summary.gpu.isEmpty && summary.inconclusive == 1)
-check(summary.terminal.contains("CPU-responsive (1): Tp00"))
+let summary = ResponseSummary(fixture, simulated, frames: (0..<40).map { ["Tp00": Double($0), "Ta00": Double($0)+0.5] })
+check(summary.cpu.count == 2 && summary.gpu.isEmpty)
+check(summary.terminal.contains("CPU-responsive (2): Tp00 Ta00"))
 check(rows(fixture, simulated, summary: summary)[0].contains("| CPU-responsive |"))
 print("SensorReport checks passed")
 #else
