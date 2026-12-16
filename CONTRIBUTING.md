@@ -50,7 +50,30 @@ It then checks the full traces, including idle and recovery. The scorer receives
 
 For each workload, the strength check requires a mean rise at least 70% of the strongest remaining candidate’s mean rise. A peer must pass the same workload and strength checks, overlap on at least 80% of the sample times and differ by no more than 0.8 °C on average in absolute terms. Possible aliases do not count as peers.
 
-The Markdown report includes the decisions and rounded phase medians. Full traces are discarded after scoring, so the report alone cannot reproduce all checks. Shared heating can still produce a match. Isolated or duplicated readings can be real sensors. The collector never changes the catalog or its evidence levels.
+The Markdown report includes the decisions and rounded phase medians. By default, full traces are discarded after scoring, so the report alone cannot reproduce all checks. Shared heating can still produce a match. Isolated or duplicated readings can be real sensors. The collector never changes the catalog or its evidence levels.
+
+### Record and replay
+
+To let someone else test a scoring change without running another workload, opt in before starting the automatic test. From the directory containing the downloaded script, run the following command.
+
+```sh
+swift SensorReport.swift --auto --record --save
+```
+
+This creates `FormnilKit-recording.json` and `FormnilKit-automatic.md`. The recording is optional. Ordinary `--auto` and `--save` never export raw traces. Move previous outputs before recording again. A cancelled or thermally interrupted trial produces no recording.
+
+To rescore the JSON on a Mac with Swift, run the following commands. Replay does not query hardware, start Metal or run workloads.
+
+```sh
+swift SensorReport.swift --replay FormnilKit-recording.json --save
+cmp FormnilKit-automatic.md FormnilKit-replay.md
+```
+
+A successful `cmp` prints nothing. Use the same script revision for an exact comparison. A newer scoring rule can change the report. Without `--save`, replay prints Markdown instead. Keep the JSON if you want to rescore later. Earlier Markdown tables lack the full traces needed for replay.
+
+**Privacy.** Recording mode omits the Mac model, processor name and macOS version from both files. It saves no serial number, username, paths, network data, applications or wall-clock timestamps. Sensor keys and timing patterns may still suggest a hardware family. Treat the file as potentially identifying. Nothing is uploaded. Review it locally before deciding whether to share it. Posting a recording beside a public issue can link it to your account and hardware. For model comparisons, provide the model and chip separately if you choose.
+
+**Format v1.** The JSON holds the phase durations in schedule order, sample frequency, power category, CPU worker count, Metal memory category, completed batch counts and ordered key/encoding pairs. The 184 sample rows are synchronous half-second ticks across all nine phases. Each column follows the probe order. Values are unrounded °C or `null` for an unavailable reading. Phase boundaries follow the sample counts, with no absolute clock. Replay reconstructs the final six samples of each phase and rechecks the whole time series. It reads no stored answers. Only complete v1 recordings up to 8 MiB are accepted.
 
 ### Example report
 
@@ -93,7 +116,7 @@ The tool records one reading per second in the final five seconds of each phase.
 
 ### Review and share
 
-Open the generated Markdown file locally. The report contains model, processor, macOS version, power source, phase durations and aggregate candidate readings. It excludes serial numbers, filenames, usernames and network details. Review it before posting. Paste the Markdown into the **SensorReport output** field of a [hardware report](https://github.com/formnil/formnilkit/issues/new?template=hardware.yml). For a guided comparison only, describe your activity under **What did you observe?** You can share just the header and relevant rows.
+Open the generated Markdown file locally. The standard report includes model, processor, macOS version, power source, phase durations and aggregate candidate readings. Recording mode omits hardware identity. It excludes serial numbers, filenames, usernames and network details. Review it before posting. Paste the Markdown into the **SensorReport output** field of a [hardware report](https://github.com/formnil/formnilkit/issues/new?template=hardware.yml). For a guided comparison only, describe your activity under **What did you observe?** You can share just the header and relevant rows.
 
 ### Limitations
 

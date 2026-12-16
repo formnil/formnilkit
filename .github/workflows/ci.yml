@@ -9,8 +9,11 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+      - run: swift --version
       - run: swift test
-      - name: Check the standalone sensor collector with synthetic inputs
+      - name: Type-check the standalone CLI in Swift 6 mode
+        run: swiftc -swift-version 6 -typecheck Tools/SensorReport.swift
+      - name: Test sensor scoring and recording replay with synthetic samples
         run: swift -D SELF_TEST Tools/SensorReport.swift
       - name: Check the published sensor tables
         run: |
