@@ -28,20 +28,33 @@ A model ID, processor string and macOS version are enough to request coverage. D
    swift SensorReport.swift --auto --save
    ```
 3. Leave the Mac awake and idle for about 92 seconds. Keep the same power source. The CPU and GPU will be busy briefly. No clicking, switching apps or timing is needed. Press Control-C to cancel.
-4. Open `FormnilKit-automatic.md` in Downloads with TextEdit. [Review and share](#review-and-share) the report if you choose.
+4. Read the automatic summary in Terminal. Open `FormnilKit-automatic.md` in Downloads with TextEdit to see the same summary and each key’s measurements. [Review and share](#review-and-share) the report if you choose.
 
 The tool runs CPU, GPU, GPU and CPU trials in that order. Each trial has six seconds of work after a fresh idle baseline. The first three baselines last 12 seconds each. The fourth lasts 22 seconds to allow extra cooling after GPU work. A final ten seconds records recovery. CPU trials use up to three workers in 75 ms bursts separated by 25 ms of rest to limit shared heating. GPU trials submit continuous compute batches to the default Metal device. The report gives completed Metal batch counts, not GPU utilization. Each temperature is the median of the last six samples in a phase at two samples per second. A dash means fewer than three valid samples.
 
 If macOS thermal pressure rises above nominal, a readable candidate reaches 90 °C, the power source changes or sampling is interrupted, the test stops without saving a partial run. The cutoff is a test precaution. If the Mac cannot run the Metal workload or the test stops, use the passive snapshot below.
 
+### Reading the automatic summary
+
+SensorReport calculates the change from the immediately preceding baseline for each trial. It scores the rounded phase medians shown in the report.
+
+| Result | Rule |
+| --- | --- |
+| CPU-responsive | Both CPU rises are at least 6 °C and the smaller exceeds the largest GPU rise by at least 4 °C. |
+| GPU-responsive | Both GPU rises are at least 6 °C and the smaller exceeds the largest CPU rise by at least 4 °C. |
+| Inconclusive | All phases have readings, but neither rule passed. |
+| Incomplete | At least one of the nine phase medians is missing. Keys with no usable medians are omitted. |
+
+These thresholds screen for repeatable responses. Nearby components can warm together, and the rules may miss real probes. A result does not change the catalog or its evidence levels. Reports with no clear responses are still useful. You can submit the file without interpreting the table yourself.
+
 ### Example report
 
 Illustrative values in °C, abbreviated to show the four comparisons. The saved file also includes the key encoding, model, processor, macOS, power source and workload details.
 
-| Key | Base 1 | CPU 1 | Base 2 | GPU 1 | Base 3 | GPU 2 | Base 4 | CPU 2 | Recovery |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `Tp00` | 34 | 51 | 36 | 39 | 35 | 38 | 36 | 52 | 37 |
-| `Tg04` | 33 | 36 | 35 | 50 | 36 | 52 | 36 | 39 | 36 |
+| Key | Response | Base 1 | CPU 1 | Base 2 | GPU 1 | Base 3 | GPU 2 | Base 4 | CPU 2 | Recovery |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `Tp00` | CPU-responsive | 34 | 51 | 36 | 39 | 35 | 38 | 36 | 52 | 37 |
+| `Tg04` | GPU-responsive | 33 | 36 | 35 | 50 | 36 | 52 | 36 | 39 | 36 |
 
 Compare each loaded reading with the baseline immediately to its left. In this example, `Tp00` rises by 17 and 16 °C during CPU work, but only 3 °C in each GPU trial. That makes it worth investigating. Shared heat, scheduling and background activity can affect readings. The collector never assigns a component or promotes a key to verified.
 
