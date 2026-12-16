@@ -1,7 +1,5 @@
 # <img src="logo.svg" width="36" height="36" align="absmiddle" alt=""> FormnilKit
 
-[![Catalog tests](https://github.com/formnil/formnilkit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/formnil/formnilkit/actions/workflows/ci.yml)
-
 FormnilKit maps Mac temperature sensor keys to components in Swift. Your app reads the sensors. FormnilKit matches the exact Mac model and processor and tells you how well each mapping is supported.
 
 [Browse mappings by Mac](CATALOG.md) · [Evidence levels](CATALOG.md#evidence) · [Contribute readings](CONTRIBUTING.md#collect-sensor-readings)
