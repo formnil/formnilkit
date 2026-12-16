@@ -818,30 +818,60 @@ func collect(_ phases: [Phase], automatic: Bool, save: Bool, record: Bool) {
     output(report, kind: phases.count == 1 ? "snapshot" : "comparison", save: save)
 }
 
+enum Sharing {
+    static let form = "https://github.com/formnil/formnilkit/issues/new?template=sensor.yml"
+    static let interactive = isatty(STDOUT_FILENO) == 1 && isatty(STDERR_FILENO) == 1
+        && ProcessInfo.processInfo.environment["CI"] == nil
+
+    static func instructions(file: String?) -> String {
+        var lines = ["Nothing uploaded. GitHub issues are public."]
+        if let file {
+            lines.append("Review the file, then copy it with")
+            lines.append("pbcopy < " + file)
+        }
+        lines.append("Paste into “SensorReport output”")
+        lines.append(form)
+        return lines.joined(separator: "\n")
+    }
+
+    static func printReport(_ markdown: String) {
+        if interactive { note("\nCopy the Markdown below ↓") }
+        FileHandle.standardOutput.write(Data(markdown.utf8))
+        if interactive { note("↑ Stop copying here\n") }
+    }
+}
+
 func output(_ report: [String], kind: String, save: Bool) {
     let markdown = report.joined(separator: "\n") + "\n"
+    let filename = "FormnilKit-\(kind).md"
+    var saved = false
     if save {
-        let filename = "FormnilKit-\(kind).md"
         do {
             try Data(markdown.utf8).write(to: URL(fileURLWithPath: filename), options: .withoutOverwriting)
             Display.saved(filename)
+            saved = true
         } catch {
             note(Display.screen.status("Error", "Could not create \(filename). Existing files are preserved. Printing the report instead."))
-            print(markdown, terminator: "")
-            exit(1)
         }
-    } else {
-        print(markdown, terminator: "")
     }
-    if Display.screen.styled {
-        note(Display.screen.columns >= 42 ? "Nothing uploaded. Review before sharing." : "Nothing uploaded.")
+    if !saved { Sharing.printReport(markdown) }
+    if Sharing.interactive {
+        note(Sharing.instructions(file: saved ? filename : nil))
     } else {
         note("Done. Review the report before sharing.")
     }
+    if save && !saved { exit(1) }
 }
 
 #if SELF_TEST
 func check(_ condition: Bool) { precondition(condition) }
+check(!Sharing.instructions(file: nil).contains("pbcopy"))
+for kind in ["automatic", "snapshot", "comparison", "replay"] {
+    let filename = "FormnilKit-\(kind).md"
+    let guide = Sharing.instructions(file: filename)
+    check(guide.contains("pbcopy < " + filename) && guide.contains(Sharing.form))
+    check(!guide.contains(".json"))
+}
 check(Probe.accepts("Tp0O") && Probe.accepts("Te0C"))
 for invalid in ["#KEY", "F0Ac", "T0", "T0000", "T|xx", "Té1"] { check(!Probe.accepts(invalid)) }
 check(Encoding.fixed.temperature([32, 128]) == 32.5)

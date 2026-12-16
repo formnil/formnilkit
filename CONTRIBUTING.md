@@ -116,7 +116,11 @@ The tool records one reading per second in the final five seconds of each phase.
 
 ### Review and share
 
-Open the generated Markdown file locally. The standard report includes model, processor, macOS version, power source, phase durations and aggregate candidate readings. Recording mode omits hardware identity. It excludes serial numbers, filenames, usernames and network details. Review it before posting. Paste the Markdown into the **SensorReport output** field of a [hardware report](https://github.com/formnil/formnilkit/issues/new?template=hardware.yml). For a guided comparison only, describe your activity under **What did you observe?** You can share just the header and relevant rows.
+Sharing is optional. GitHub issues are public. Nothing is uploaded automatically.
+
+1. Review the Markdown. Standard reports include your model, processor, macOS version, power source and measurements. Recording and replay omit hardware identity. Leave out shell prompts, personal details and raw JSON.
+2. With `--save`, run the copy command printed by SensorReport in the same folder, for example `pbcopy < FormnilKit-automatic.md`. Without `--save`, copy only the Markdown between the two markers in Terminal. For long reports, keep the header, summary, table headings and relevant rows.
+3. Open the [SensorReport issue form](https://github.com/formnil/formnilkit/issues/new?template=sensor.yml). Add a short title and paste into **SensorReport output**. For `--compare`, describe the activity under **Test context**. Preview the issue, confirm the privacy check and submit.
 
 ### Limitations
 

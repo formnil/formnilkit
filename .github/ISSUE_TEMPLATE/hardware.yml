@@ -6,6 +6,8 @@ body:
     attributes:
       value: |
         **This report will be public.** Search existing issues for your model first.
+        Already ran SensorReport? [Paste your report here](https://github.com/formnil/formnilkit/issues/new?template=sensor.yml) without retyping your Mac details.
+
         In Terminal, run these read-only commands. Copy only the three resulting values, without your shell prompt.
 
         ```sh
@@ -24,8 +26,6 @@ body:
         - My Mac or processor configuration is missing
         - A component or sensor key is missing
         - A label or evidence level looks wrong
-        - I ran the automatic CPU and GPU test
-        - I have a sensor snapshot or activity comparison
         - I can confirm an existing mapping
         - I have a fan or USB observation
     validations:

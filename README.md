@@ -70,11 +70,11 @@ Inconclusive: 1 · Incomplete: 1
 Workload responses alone cannot identify a sensor’s physical location.
 ```
 
-The same summary and rounded phase medians are in `FormnilKit-automatic.md`. Review the file before sharing it. Nothing is uploaded. Omit `--auto` for a passive five-second snapshot.
+The same summary and rounded phase medians are in `FormnilKit-automatic.md`. Review the file, then run `pbcopy < FormnilKit-automatic.md` to copy it. Paste into **SensorReport output** in the [public issue form](https://github.com/formnil/formnilkit/issues/new?template=sensor.yml). Nothing is uploaded automatically. Omit `--auto` for a passive five-second snapshot.
 
 For an optional replayable dataset, run `swift Tools/SensorReport.swift --auto --record --save`. This omits hardware identity from the report and saves a separate JSON file containing unrounded readings. [Review the privacy details and replay commands](CONTRIBUTING.md#record-and-replay).
 
-[Download and run without cloning](CONTRIBUTING.md#collect-sensor-readings) · [Example report](CONTRIBUTING.md#example-report) · [Submit readings](https://github.com/formnil/formnilkit/issues/new?template=hardware.yml)
+[Download and run without cloning](CONTRIBUTING.md#collect-sensor-readings) · [Example report](CONTRIBUTING.md#example-report) · [Submit readings](https://github.com/formnil/formnilkit/issues/new?template=sensor.yml)
 
 ## Sensor mappings
 
