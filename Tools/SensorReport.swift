@@ -457,19 +457,25 @@ func automatedReport(_ controller: Controller, _ probes: [Probe], identity: Stri
     guard !data.isEmpty else { fail("No stable temperature readings. Try a snapshot instead.") }
     note(summary.terminal)
     let headings = Trial.schedule.map { "\($0.name) (\($0.seconds)s)" }
-    return [
+    let batchCounts = batches.map { String($0) }.joined(separator: ", ")
+    let peakText = String(format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), peak)
+    let metadata = "\(identity) · Power: \(source) · CPU workers: \(workers) · Metal: \(gpu.deviceType)"
+    let workload = "CPU target: 60 ms of work per 100 ms. GPU target: continuous Metal compute."
+    var report: [String] = [
         "### FormnilKit automatic sensor report v3",
         "",
-        "\(identity) · Power: \(source) · CPU workers: \(workers) · Metal: \(gpu.deviceType)",
+        metadata,
         "",
-        "CPU target: 60 ms of work per 100 ms. GPU target: continuous Metal compute. Completed Metal batches: \(batches.map(String.init).joined(separator: ", ")). Highest candidate: \(peak.formatted(.number.precision(.fractionLength(1)))) °C.",
+        "\(workload) Completed Metal batches: \(batchCounts). Highest candidate: \(peakText) °C.",
         "",
         "SMC candidates only. Median °C of the final six samples per phase at 2 Hz. Dash = fewer than three valid samples.",
-        "",
-    ] + summary.markdown + [
-        "| Key | Type | Response | " + headings.joined(separator: " | ") + " |",
-        "| --- | --- | --- |" + String(repeating: " ---: |", count: headings.count)
-    ] + data
+        ""
+    ]
+    report.append(contentsOf: summary.markdown)
+    report.append("| Key | Type | Response | " + headings.joined(separator: " | ") + " |")
+    report.append("| --- | --- | --- |" + String(repeating: " ---: |", count: headings.count))
+    report.append(contentsOf: data)
+    return report
 }
 
 func collect(_ phases: [Phase], automatic: Bool, save: Bool) {
