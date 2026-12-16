@@ -15,7 +15,18 @@ jobs:
         run: swiftc -swift-version 6 -typecheck Tools/SensorReport.swift
       - name: Test sensor scoring and recording replay with synthetic samples
         run: swift -D SELF_TEST Tools/SensorReport.swift
-      - name: Check the published sensor tables
+      - name: Check generated Markdown, JSON and schema
         run: |
           Tools/update-catalog.sh
-          git diff --exit-code -- CATALOG.md
+          git diff --exit-code -- CATALOG.md Data/sensors.json Data/sensors.schema.json
+  schema:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Validate the published JSON against its schema
+        run: |
+          python3 -m venv "$RUNNER_TEMP/schema"
+          "$RUNNER_TEMP/schema/bin/python" -m pip install jsonschema==4.25.1
+          "$RUNNER_TEMP/schema/bin/python" Tools/validate_catalog.py
