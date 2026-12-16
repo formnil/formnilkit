@@ -1,18 +1,18 @@
 import Foundation
 
-/// Render from the actual lookup tables so a README update never needs a second sensor list.
+/// Render from the actual lookup tables so a catalog update never needs a second sensor list.
 @main
 enum RenderCatalog {
     static func main() throws {
-        let path = URL(fileURLWithPath: "README.md")
-        let readme = try String(contentsOf: path, encoding: .utf8)
+        let path = URL(fileURLWithPath: "CATALOG.md")
+        let document = try String(contentsOf: path, encoding: .utf8)
         let start = "<!-- catalog:start -->"
         let end = "<!-- catalog:end -->"
-        guard let first = readme.range(of: start),
-              let last = readme.range(of: end), first.upperBound < last.lowerBound else {
-            fatalError("Missing catalog markers in README.md")
+        guard let first = document.range(of: start),
+              let last = document.range(of: end), first.upperBound < last.lowerBound else {
+            fatalError("Missing catalog markers in CATALOG.md")
         }
-        let updated = readme[..<first.upperBound] + "\n\n" + render() + "\n\n" + readme[last.lowerBound...]
+        let updated = document[..<first.upperBound] + "\n\n" + render() + "\n\n" + document[last.lowerBound...]
         try String(updated).write(to: path, atomically: true, encoding: .utf8)
     }
 

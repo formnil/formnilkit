@@ -17,5 +17,5 @@ jobs:
         run: swift -D SELF_TEST Tools/SensorReport.swift
       - name: Check the published sensor tables
         run: |
-          Tools/update-readme.sh
-          git diff --exit-code -- README.md
+          Tools/update-catalog.sh
+          git diff --exit-code -- CATALOG.md

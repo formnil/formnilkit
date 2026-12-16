@@ -10,7 +10,7 @@ A model ID, processor string and macOS version are enough to request coverage. D
    sysctl -n machdep.cpu.brand_string
    sw_vers -productVersion
    ```
-2. Look for the **exact model and processor pair** in the [catalog](README.md#sensor-mappings). Search [existing hardware reports](https://github.com/formnil/formnilkit/issues?q=is%3Aissue) for the model ID. Add a comment if someone has already reported the same configuration.
+2. Look for the **exact model and processor pair** in the [catalog](CATALOG.md). Search [existing hardware reports](https://github.com/formnil/formnilkit/issues?q=is%3Aissue) for the model ID. Add a comment if someone has already reported the same configuration.
 3. Otherwise, [open a hardware report](https://github.com/formnil/formnilkit/issues/new?template=hardware.yml). Use a title such as `[Hardware] Mac14,2 · Apple M2 · storage key`. For a missing Mac, skip the optional measurement fields.
 
 **Issues are public.** Copy only the values, without the Terminal prompt. Omit serial numbers, UUIDs, device IDs, account names, file paths, network addresses and other identifying details. Please leave out screenshots and full system reports.
@@ -76,6 +76,17 @@ A successful `cmp` prints nothing. Use the same script revision for an exact com
 **Format v1.** The JSON holds the phase durations in schedule order, sample frequency, power category, CPU worker count, Metal memory category, completed batch counts and ordered key/encoding pairs. The 184 sample rows are synchronous half-second ticks across all nine phases. Each column follows the probe order. Values are unrounded °C or `null` for an unavailable reading. Phase boundaries follow the sample counts, with no absolute clock. Replay reconstructs the final six samples of each phase and rechecks the whole time series. It reads no stored answers. Only complete v1 recordings up to 8 MiB are accepted.
 
 ### Example report
+
+An illustrative plain-text summary from the automatic test follows.
+
+```text
+Workload responses · 9 keys
+CPU-responsive (2): Tp00 Tp04
+GPU-responsive (2): Tg04 Tg0C
+Secondary responses: 1 · Possible aliases: 2
+Inconclusive: 1 · Incomplete: 1
+Workload responses alone cannot identify a sensor’s physical location.
+```
 
 Two illustrative rows in °C from a larger report. Qualifying peer rows are omitted. The saved file also includes the key encoding, model, processor, macOS, power source and workload details.
 
@@ -149,11 +160,11 @@ Use Swift 6 on macOS 14 or later. No sibling checkout or network access is neede
 
 1. For an identity, cite the model reference in [Models.swift](Sources/FormnilKit/Catalog/Models.swift). For measured mappings, add the exact configuration to [Measurements.swift](Sources/FormnilKit/Catalog/Measurements.swift) and link the supporting evidence in [Evidence.swift](Sources/FormnilKit/Catalog/Evidence.swift). Include only de-identified aggregate results, methods and limitations.
 2. Test the matching configuration, a different model with the same chip and a different chip with the same model. Check evidence levels, case-sensitive keys and unknown results. Update the [coverage assertions](Tests/FormnilKitTests/CatalogTests.swift) if totals change.
-3. Run the following from the repository root. Commit the regenerated README with the data. CI checks the tables for drift.
+3. Run the following from the repository root. Commit the regenerated catalog with the data. CI checks the tables for drift.
    ```sh
    swift test
-   Tools/update-readme.sh
-   git diff -- README.md
+   Tools/update-catalog.sh
+   git diff -- CATALOG.md
    ```
 
 ### Reproduce the FixStat import
