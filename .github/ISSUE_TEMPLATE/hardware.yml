@@ -24,6 +24,7 @@ body:
         - My Mac or processor configuration is missing
         - A component or sensor key is missing
         - A label or evidence level looks wrong
+        - I ran the automatic CPU and GPU test
         - I have a sensor snapshot or activity comparison
         - I can confirm an existing mapping
         - I have a fan or USB observation
@@ -66,7 +67,7 @@ body:
     id: report
     attributes:
       label: SensorReport output
-      description: Paste the reviewed Markdown report or a few relevant rows. Describe the activity above if you ran a comparison. Leave out terminal prompts and raw logs.
+      description: Paste the reviewed Markdown report or a few relevant rows. The automatic report includes the workload details. Describe your activity only for --compare. Leave out terminal prompts and raw logs.
   - type: checkboxes
     id: privacy
     attributes:

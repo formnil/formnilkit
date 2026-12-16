@@ -56,10 +56,12 @@ if let map = mac.sensors {
 The optional [SensorReport tool](Tools/SensorReport.swift) discovers candidate temperature keys even when your Mac has no catalog entry. It runs separately from the library. From a checkout with Swift installed, run the following command.
 
 ```sh
-swift Tools/SensorReport.swift --save
+swift Tools/SensorReport.swift --auto --save
 ```
 
-The five-second snapshot stays on your Mac. For instructions without cloning, a guided activity comparison and how to share the results, see [collect sensor readings](CONTRIBUTING.md#collect-sensor-readings).
+This runs two CPU and two Metal GPU trials with idle intervals in about 92 seconds. Leave the Mac idle. Review `FormnilKit-automatic.md` before sharing it. Nothing is uploaded. Omit `--auto` for a passive five-second snapshot.
+
+[Download and run without cloning](CONTRIBUTING.md#collect-sensor-readings) · [Example report](CONTRIBUTING.md#example-report) · [Submit readings](https://github.com/formnil/formnilkit/issues/new?template=hardware.yml)
 
 ## Sensor mappings
 
