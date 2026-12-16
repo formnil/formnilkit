@@ -10,12 +10,13 @@ import AppKit
 import Darwin
 
 struct FormnilTerminal: Sendable {
-    static let mark = [
-        "██▀▀▀▀ ▟█▀▀▀█▙ ██▀▀▀█▙ ██▙   ▟██ ██▙   ██ ██ ██",
-        "██▄▄▄  ██   ██ ██▄▄▄█▛ ██ ▀▄▀ ██ ██▀▙  ██ ██ ██",
-        "██     ██   ██ ██ ▀█▄  ██     ██ ██  ▜▄██ ██ ██",
-        "██     ▜█▄▄▄█▛ ██   ██ ██     ██ ██   ▜██ ██ ██▄▄▄▄"
+    // 10D in terminal cells. Only the Interval takes the accent color.
+    private static let rows = [
+        ("██▀▀▀▀", "  ▟███▛", " ██▀▀▀█▙ ██▙ ▟██ ▐▙   ▌ ▌ ▌"),
+        ("██▀▀  ", "█▛   ▟█", " ██▄▄▄█▛ ██ ▀ ██ ▐ ▜▙ ▌ ▌ ▌"),
+        ("██    ", "▟███▛  ", " ██  ▜█▙ ██   ██ ▐   ▜▌ ▌ ▙▄▄▄")
     ]
+    static let markWidth = rows.map { $0.0.count + $0.1.count + $0.2.count }.max()!
 
     let styled: Bool
     let colored: Bool
@@ -60,13 +61,14 @@ struct FormnilTerminal: Sendable {
 
     func header(symbol: String, product: String, tool: String, detail: String) -> String {
         guard styled else { return "" }
-        let width = Self.mark.map(\.count).max() ?? 0
-        let word = columns > width ? Self.mark.joined(separator: "\n") : "FORMNIL"
+        let word = columns > Self.markWidth
+            ? Self.rows.map { $0.0 + accent($0.1) + $0.2 }.joined(separator: "\n")
+            : "FORMNIL"
         let name = "\(symbol)  \(product) / \(tool)"
         let compact = "\(symbol)  \(tool)"
         let space = min(60, columns - 1) - detail.count - 2
         let title = name.count <= space ? name : (compact.count <= space ? compact : tool)
-        return accent(word) + "\n\n" + bold(pair(title, detail)) + "\n"
+        return word + "\n\n" + bold(pair(title, detail)) + "\n"
     }
 
     func progress(_ title: String, elapsed: Int, total: Int, width: Int) -> String {
@@ -960,11 +962,11 @@ func checkReplay(cpu: [Double?], fixture: [Probe]) throws {
 }
 try checkReplay(cpu: cpu, fixture: fixture)
 // Check cell counts without ANSI styling, independent of the CI runner's TTY.
-for width in [24, 32, 36, 51, 52, 60, 80, 120] {
+for width in 24...120 {
     let compact = FormnilTerminal(styled: true, colored: false, live: false, columns: width)
     let banner = compact.header(symbol: "<>", product: "FormnilKit", tool: "SensorReport", detail: "Automatic")
     check(!banner.contains("\u{1B}"))
-    check(banner.contains("██") == (width > 51))
+    check(banner.contains("██") == (width > FormnilTerminal.markWidth))
     check(banner.split(separator: "\n").allSatisfy { $0.count < width })
     for second in [0, 1, 63, 92] {
         let line = compact.progress("Baseline 2", elapsed: second, total: 92, width: width)
