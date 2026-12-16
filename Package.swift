@@ -6,6 +6,7 @@ let package = Package(
     platforms: [.macOS(.v14)],
     products: [.library(name: "FormnilKit", targets: ["FormnilKit"])],
     targets: [
-        .target(name: "FormnilKit")
+        .target(name: "FormnilKit"),
+        .testTarget(name: "FormnilKitTests", dependencies: ["FormnilKit"])
     ]
 )
