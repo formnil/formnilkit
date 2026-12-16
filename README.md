@@ -1,64 +1,298 @@
 # FormnilKit
 
-Look up a Mac model, map a temperature key to a component and check the evidence behind the label. FormnilKit is a Swift 6 catalog for macOS 14 and later with no package dependencies. It reads two system identity strings on request. You supply any sensor readings or USB observations.
+A Swift catalog for identifying Mac temperature sensors. Look up a key, see which component it belongs to, and check how the assignment was established. FormnilKit reads the Mac’s identity on request. Your app supplies the sensor readings.
 
-## Use
+[Sensor mappings](#sensor-mappings) · [Swift package](#swift-package) · [Evidence](#evidence) · [Contributing](CONTRIBUTING.md)
 
-Add `.package(path: "../formnilkit")` to your SwiftPM dependencies and `.product(name: "FormnilKit", package: "formnilkit")` to the consuming target. For a versioned Git dependency, use the repository URL and `exact: "0.1.0"`.
+## Sensor mappings
+
+Choose a Mac below to see its SMC keys. Check **both** the model ID and processor. Even Macs with the same chip can use different keys.
+
+```sh
+sysctl -n hw.model machdep.cpu.brand_string
+```
+
+**Verified** means a controlled test or named gauge supports the assignment. **Documented** means there is evidence for an association, with less certainty. A dash means there are no mapped keys in that column. Keys are case-sensitive. Keys identify probes. Core numbers cannot be inferred from their names.
+
+<!-- catalog:start -->
+
+**16 configurations** · 195 verified assignments · 48 documented assignments
+
+| Mac | Processor | Model ID | Verified | Documented |
+| --- | --- | --- | ---: | ---: |
+| [MacBook Air](#macbookair10-1-apple-m1) | Apple M1 | `MacBookAir10,1` | 3 | 2 |
+| [MacBook Air](#mac14-2-apple-m2) | Apple M2 | `Mac14,2` | 10 | 3 |
+| [MacBook Air 11″](#macbookair6-1-intel-r-core-tm-i5-4260u-cpu-1-40ghz) | Intel(R) Core(TM) i5-4260U CPU @ 1.40GHz | `MacBookAir6,1` | 5 | 2 |
+| [MacBook Air 13″](#mac15-12-apple-m3) | Apple M3 | `Mac15,12` | 6 | 4 |
+| [MacBook Air 13″](#mac16-12-apple-m4) | Apple M4 | `Mac16,12` | 22 | 3 |
+| [MacBook Pro 13″](#macbookpro17-1-apple-m1) | Apple M1 | `MacBookPro17,1` | 0 | 4 |
+| [MacBook Pro 13″](#mac14-7-apple-m2) | Apple M2 | `Mac14,7` | 11 | 4 |
+| [MacBook Pro 13″](#macbookpro15-2-intel-r-core-tm-i7-8559u-cpu-2-70ghz) | Intel(R) Core(TM) i7-8559U CPU @ 2.70GHz | `MacBookPro15,2` | 7 | 2 |
+| [MacBook Pro 14″](#macbookpro18-3-apple-m1-pro) | Apple M1 Pro | `MacBookPro18,3` | 12 | 3 |
+| [MacBook Pro 14″](#mac14-9-apple-m2-pro) | Apple M2 Pro | `Mac14,9` | 22 | 4 |
+| [MacBook Pro 14″](#mac15-3-apple-m3) | Apple M3 | `Mac15,3` | 19 | 4 |
+| [MacBook Pro 14″](#mac16-1-apple-m4) | Apple M4 | `Mac16,1` | 11 | 3 |
+| [MacBook Pro 14″](#mac17-2-apple-m5) | Apple M5 | `Mac17,2` | 33 | 5 |
+| [MacBook Pro 15″](#macbookpro11-3-intel-r-core-tm-i7-4980hq-cpu-2-80ghz) | Intel(R) Core(TM) i7-4980HQ CPU @ 2.80GHz | `MacBookPro11,3` | 10 | 2 |
+| [MacBook Pro 15″](#macbookpro14-3-intel-r-core-tm-i7-7820hq-cpu-2-90ghz) | Intel(R) Core(TM) i7-7820HQ CPU @ 2.90GHz | `MacBookPro14,3` | 13 | 1 |
+| [MacBook Pro 15″](#macbookpro15-1-intel-r-core-tm-i9-9880h-cpu-2-30ghz) | Intel(R) Core(TM) i9-9880H CPU @ 2.30GHz | `MacBookPro15,1` | 11 | 2 |
+
+<a name="macbookair10-1-apple-m1"></a>
+
+### MacBook Air · Apple M1
+
+`MacBookAir10,1` · [All models](#sensor-mappings)
+
+| Component | Verified | Documented |
+| --- | --- | --- |
+| Battery | — | `TB1T` `TB2T` |
+| Storage | `TH0T` `TH0x` | — |
+| Wi-Fi | `TW0P` | — |
+
+<a name="mac14-2-apple-m2"></a>
+
+### MacBook Air · Apple M2
+
+`Mac14,2` · [All models](#sensor-mappings)
+
+| Component | Verified | Documented |
+| --- | --- | --- |
+| CPU | `Tp01` `Tp05` `Tp0D` `Tp0n` `Tp0r` | — |
+| GPU | `Tg0f` `Tg0n` `Tg0r` | — |
+| Battery | — | `TB1T` `TB2T` |
+| Storage | `TH0T` `TH0x` | — |
+| Wi-Fi | — | `TW0P` |
+
+<a name="macbookair6-1-intel-r-core-tm-i5-4260u-cpu-1-40ghz"></a>
+
+### MacBook Air 11″ · Intel(R) Core(TM) i5-4260U CPU @ 1.40GHz
+
+`MacBookAir6,1` · [All models](#sensor-mappings)
+
+| Component | Verified | Documented |
+| --- | --- | --- |
+| CPU | `TC0E` `TC0F` `TC0P` `TC1C` `TC2C` | — |
+| Battery | — | `TB1T` |
+| Wi-Fi | — | `TW0P` |
+
+<a name="mac15-12-apple-m3"></a>
+
+### MacBook Air 13″ · Apple M3
+
+`Mac15,12` · [All models](#sensor-mappings)
+
+| Component | Verified | Documented |
+| --- | --- | --- |
+| GPU | `Tg0D` `Tg0P` `Tg0X` `Tg0b` `Tg0j` `Tg0v` | — |
+| Battery | — | `TB1T` `TB2T` |
+| Storage | — | `TH0x` |
+| Wi-Fi | — | `TW0P` |
+
+<a name="mac16-12-apple-m4"></a>
+
+### MacBook Air 13″ · Apple M4
+
+`Mac16,12` · [All models](#sensor-mappings)
+
+| Component | Verified | Documented |
+| --- | --- | --- |
+| CPU | `Te05` `Te09` `Te0H` `Tp01` `Tp05` `Tp09` `Tp0D` `Tp0V` `Tp0Y` `Tp0b` `Tp0e` | — |
+| GPU | `Tg0D` `Tg0H` `Tg0L` `Tg0P` `Tg0V` `Tg0Y` `Tg0e` `Tg0k` `Tg0n` | — |
+| Battery | — | `TB1T` `TB2T` |
+| Storage | `TH0T` `TH0x` | — |
+| Wi-Fi | — | `TW0P` |
+
+<a name="macbookpro17-1-apple-m1"></a>
+
+### MacBook Pro 13″ · Apple M1
+
+`MacBookPro17,1` · [All models](#sensor-mappings)
+
+| Component | Verified | Documented |
+| --- | --- | --- |
+| Battery | — | `TB1T` `TB2T` |
+| Storage | — | `TH0x` |
+| Wi-Fi | — | `TW0P` |
+
+<a name="mac14-7-apple-m2"></a>
+
+### MacBook Pro 13″ · Apple M2
+
+`Mac14,7` · [All models](#sensor-mappings)
+
+| Component | Verified | Documented |
+| --- | --- | --- |
+| CPU | `Tp01` `Tp05` `Tp09` `Tp0D` `Tp0f` `Tp0j` `Tp0n` `Tp0r` | — |
+| GPU | `Tg0f` `Tg0n` `Tg0r` | — |
+| Battery | — | `TB1T` `TB2T` |
+| Storage | — | `TH0x` |
+| Wi-Fi | — | `TW0P` |
+
+<a name="macbookpro15-2-intel-r-core-tm-i7-8559u-cpu-2-70ghz"></a>
+
+### MacBook Pro 13″ · Intel(R) Core(TM) i7-8559U CPU @ 2.70GHz
+
+`MacBookPro15,2` · [All models](#sensor-mappings)
+
+| Component | Verified | Documented |
+| --- | --- | --- |
+| CPU | `TC0E` `TC0F` `TC1C` `TC2C` `TC3C` `TC4C` | — |
+| GPU | `TCGC` | — |
+| Battery | — | `TB1T` |
+| Wi-Fi | — | `TW0P` |
+
+<a name="macbookpro18-3-apple-m1-pro"></a>
+
+### MacBook Pro 14″ · Apple M1 Pro
+
+`MacBookPro18,3` · [All models](#sensor-mappings)
+
+| Component | Verified | Documented |
+| --- | --- | --- |
+| CPU | `Te01` `Tp01` `Tp05` `Tp09` `Tp0D` `Tp0H` `Tp0L` `Tp0P` `Tp0T` `Tp0X` `Tp0b` | — |
+| Battery | — | `TB1T` `TB2T` |
+| Storage | `TH0x` | — |
+| Wi-Fi | — | `TW0P` |
+
+<a name="mac14-9-apple-m2-pro"></a>
+
+### MacBook Pro 14″ · Apple M2 Pro
+
+`Mac14,9` · [All models](#sensor-mappings)
+
+| Component | Verified | Documented |
+| --- | --- | --- |
+| CPU | `Te05` `Tp01` `Tp05` `Tp09` `Tp0D` `Tp0X` `Tp0b` `Tp17` `Tp1B` `Tp1F` `Tp1J` `Tp1N` `Tp1h` `Tp1l` `Tp1p` `Tp1t` `Tp2H` | — |
+| GPU | `Tg0X` `Tg0f` `Tg0j` `Tg1h` `Tg1l` | — |
+| Battery | — | `TB1T` `TB2T` |
+| Storage | — | `TH0x` |
+| Wi-Fi | — | `TW0P` |
+
+<a name="mac15-3-apple-m3"></a>
+
+### MacBook Pro 14″ · Apple M3
+
+`Mac15,3` · [All models](#sensor-mappings)
+
+| Component | Verified | Documented |
+| --- | --- | --- |
+| CPU | `Tp01` `Tp05` `Tp09` `Tp0D` `Tp0H` `Tp0L` `Tp0P` `Tp0T` `Tp0j` `Tp0n` `Tp0r` `Tp0v` `Tp0z` | — |
+| GPU | `Tg0D` `Tg0P` `Tg0X` `Tg0b` `Tg0j` `Tg0v` | — |
+| Battery | — | `TB1T` `TB2T` |
+| Storage | — | `TH0x` |
+| Wi-Fi | — | `TW0P` |
+
+<a name="mac16-1-apple-m4"></a>
+
+### MacBook Pro 14″ · Apple M4
+
+`Mac16,1` · [All models](#sensor-mappings)
+
+| Component | Verified | Documented |
+| --- | --- | --- |
+| CPU | `Tp05` | — |
+| GPU | `Tg0D` `Tg0H` `Tg0L` `Tg0P` `Tg0V` `Tg0Y` `Tg0e` `Tg0k` `Tg0n` | — |
+| Battery | — | `TB1T` `TB2T` |
+| Storage | `TH0x` | — |
+| Wi-Fi | — | `TW0P` |
+
+<a name="mac17-2-apple-m5"></a>
+
+### MacBook Pro 14″ · Apple M5
+
+`Mac17,2` · [All models](#sensor-mappings)
+
+| Component | Verified | Documented |
+| --- | --- | --- |
+| CPU | `Tp00` `Tp04` `Tp0C` `Tp0G` `Tp0O` `Tp0R` `Tp0X` `Tp0a` | `Te04` `Te08` `Te0C` |
+| GPU | `Tg04` `Tg0C` `Tg0G` `Tg0K` `Tg0O` `Tg0R` `Tg0U` `Tg0X` `Tg0d` `Tg0g` `Tg0j` `Tg0m` `Tg0p` `Tg12` `Tg16` `Tg1A` `Tg1I` `Tg1M` `Tg1Y` `Tg1c` `Tg1g` `Tg1o` `Tg1s` | — |
+| Battery | `TB1T` `TB2T` | — |
+| Storage | — | `TH0x` |
+| Wi-Fi | — | `TW0P` |
+
+<a name="macbookpro11-3-intel-r-core-tm-i7-4980hq-cpu-2-80ghz"></a>
+
+### MacBook Pro 15″ · Intel(R) Core(TM) i7-4980HQ CPU @ 2.80GHz
+
+`MacBookPro11,3` · [All models](#sensor-mappings)
+
+| Component | Verified | Documented |
+| --- | --- | --- |
+| CPU | `TC0E` `TC0F` `TC0P` `TC1C` `TC2C` `TC3C` `TC4C` | — |
+| GPU | `TCGC` `TG0D` `TG0P` | — |
+| Battery | — | `TB1T` |
+| Wi-Fi | — | `TW0P` |
+
+<a name="macbookpro14-3-intel-r-core-tm-i7-7820hq-cpu-2-90ghz"></a>
+
+### MacBook Pro 15″ · Intel(R) Core(TM) i7-7820HQ CPU @ 2.90GHz
+
+`MacBookPro14,3` · [All models](#sensor-mappings)
+
+| Component | Verified | Documented |
+| --- | --- | --- |
+| CPU | `TC0E` `TC0F` `TC0P` `TC1C` `TC2C` `TC3C` `TC4C` | — |
+| GPU | `TG0D` `TG0F` `TG0P` | — |
+| Battery | `TB0T` `TB1T` `TB2T` | — |
+| Wi-Fi | — | `TW0P` |
+
+<a name="macbookpro15-1-intel-r-core-tm-i9-9880h-cpu-2-30ghz"></a>
+
+### MacBook Pro 15″ · Intel(R) Core(TM) i9-9880H CPU @ 2.30GHz
+
+`MacBookPro15,1` · [All models](#sensor-mappings)
+
+| Component | Verified | Documented |
+| --- | --- | --- |
+| CPU | `TC0E` `TC0F` `TC0P` `TC1C` `TC2C` `TC3C` `TC4C` `TC5C` `TC6C` `TC7C` `TC8C` | — |
+| Battery | — | `TB1T` |
+| Wi-Fi | — | `TW0P` |
+
+<!-- catalog:end -->
+
+## Swift package
+
+Requires Swift 6 and macOS 14 or later. There are no external package dependencies.
+
+```swift
+// Package.swift dependencies
+.package(url: "https://github.com/formnil/formnilkit.git", from: "0.1.0")
+
+// Target dependencies
+.product(name: "FormnilKit", package: "formnilkit")
+```
+
+List the keys for the current Mac, including their evidence levels.
 
 ```swift
 import FormnilKit
 
 let mac = Machine.current
-let name = HardwareCatalog.models[mac.model]?.name ?? mac.model
-let key = "TW0P"
-if let zone = mac.sensors?.zone(for: key), let source = mac.source(for: key) {
-    print(name, zone.rawValue, mac.evidence(for: key).rawValue, source.title)
+if let map = mac.sensors {
+    for key in map.sources.keys.sorted() {
+        if let zone = map.zone(for: key) {
+            print(key, zone.rawValue, mac.evidence(for: key).rawValue)
+        }
+    }
+} else {
+    print("No SMC map for", mac.model, mac.processor)
 }
 ```
 
-## Coverage in 0.1.0
+## Evidence
 
-The [identity list](Sources/FormnilKit/Catalog/Models.swift) has 64 model identifiers. Only the combinations below have SMC mappings. Counts refer to assignments per configuration. They do not predict how many live sensors a Mac will expose.
+The catalog recognizes more [model identities](Sources/FormnilKit/Catalog/Models.swift) than it has sensor maps for. A missing match returns `nil`. Unassigned keys remain unknown. An assignment does not guarantee a live reading on every board or firmware revision. For alerts or peak temperatures, use verified readings only.
 
-| Model | Processor | Verified | Documented |
-| --- | --- | ---: | ---: |
-| Mac14,2 | Apple M2 | 10 | 3 |
-| Mac14,7 | Apple M2 | 11 | 4 |
-| Mac14,9 | Apple M2 Pro | 22 | 4 |
-| Mac15,12 | Apple M3 | 6 | 4 |
-| Mac15,3 | Apple M3 | 19 | 4 |
-| Mac16,1 | Apple M4 | 11 | 3 |
-| Mac16,12 | Apple M4 | 22 | 3 |
-| MacBookAir10,1 | Apple M1 | 3 | 2 |
-| MacBookAir6,1 | Intel(R) Core(TM) i5-4260U CPU @ 1.40GHz | 5 | 2 |
-| MacBookPro11,3 | Intel(R) Core(TM) i7-4980HQ CPU @ 2.80GHz | 10 | 2 |
-| MacBookPro14,3 | Intel(R) Core(TM) i7-7820HQ CPU @ 2.90GHz | 13 | 1 |
-| MacBookPro15,1 | Intel(R) Core(TM) i9-9880H CPU @ 2.30GHz | 11 | 2 |
-| MacBookPro15,2 | Intel(R) Core(TM) i7-8559U CPU @ 2.70GHz | 7 | 2 |
-| MacBookPro17,1 | Apple M1 | 0 | 4 |
-| MacBookPro18,3 | Apple M1 Pro | 12 | 3 |
-| Mac17,2 | Apple M5 | 33 | 5 |
+- [FixStat](https://github.com/Lapsely/fixstat/blob/aee32274cb92484bdd16bf621474d8a1b653498a/SensorMaps/sensor-map.json) supplies exact-configuration mappings. The importer keeps estimates in the documented column and excludes chip defaults.
+- [Workload comparisons](Tools/Mac17-2.md), [efficiency cluster trials](Tools/Mac17-2-efficiency.md) and [battery, storage and Wi-Fi observations](Tools/Mac17-2-peripherals.md) cover the base M5 MacBook Pro. Seven ambiguous probes remain unassigned.
+- For a named macOS HID temperature service, pass the complete product name to `HardwareCatalog.hidZone(_:)`. These names are separate from the SMC keys above.
 
-## Evidence and limits
+## Fan placement and USB ports
 
-Every temperature label follows the same policy on every Mac. A valid live sample establishes that a reading exists. Its evidence level describes the component assignment.
+The base 14-inch M5 MacBook Pro has a [single-fan reference](https://support.apple.com/en-us/123173) and a [bottom-cover photograph](https://www.notebookcheck.net/fileadmin/_processed_/9/5/csm_macbook_pro_14_m5_case_13_39716d02cd.jpg). Fan placement requires a matching layout, a reported count of one and a speed for channel zero.
 
-| Evidence | Basis | Use |
-| --- | --- | --- |
-| Verified | Exact configuration load test, repeated match to a named gauge or explicit macOS temperature service name | Sensors, history, status and visualization |
-| Documented | Published label for an observed key or a repeatable association below the verification threshold | Sensors only |
-| Unknown | No matching evidence | No component assignment or automatic probing |
+`directUSB2Socket` matches three direct USB 2 routes tested on Mac17,2 with macOS 27.2.1. The right socket reported port 4 and ordinal 3. The caller must verify the host controller, port type and direct connection. Hub routes, bandwidth and power draw are outside this catalog.
 
-Check evidence before using a zone in a peak or a warning. A documented key can have a zone. Unknown keys have no source.
+## Contributing and license
 
-- **Identity** comes from explicit entries in [MacBook Pro](https://support.apple.com/en-us/108052), [MacBook Air](https://support.apple.com/en-us/102869), [Mac Studio](https://support.apple.com/en-us/102231) and [Neo](https://everymac.com/systems/apple/macbook-neo/specs/macbook-neo-a18-pro-6-core-cpu-5-core-gpu-13-2026-specs.html) lists. A name alone authorizes no layout or sensor. Identity and sensor coverage are independent.
-- **SMC** requires exact matches for both hw.model and machdep.cpu.brand_string. The [pinned FixStat catalog](https://github.com/Lapsely/fixstat/blob/aee32274cb92484bdd16bf621474d8a1b653498a/SensorMaps/sensor-map.json) supplies 162 verified mappings including the Wi-Fi load test on MacBookAir10,1. Another 43 exact configuration entries use FixStat’s own estimated battery, storage and Wi-Fi associations. The importer checks the observed SMC key, component ID and group. These estimates remain Documented and excluded from verified peaks. Together these cover 15 configurations. Chip defaults, unmatched estimates and HID aliases are excluded. Model and processor matching cannot distinguish undocumented board or firmware revisions.
-- **Mac17,2 with Apple M5** uses [FORMNIL workload measurements](Tools/Mac17-2.md) for 8 CPU and 23 GPU keys. These are zone associations on one configuration. A [follow-up on the efficiency cluster](Tools/Mac17-2-efficiency.md) documents Te04, Te08 and Te0C as efficiency-associated. The numbers identify probes only. Seven other candidates remain unassigned. [Peripheral measurements](Tools/Mac17-2-peripherals.md) verify TB1T and TB2T against named battery gauges. TH0x is a documented storage association. Two [local upload trials](Tools/Mac17-2-peripherals.md#wi-fi) support a documented Wi-Fi association for TW0P.
-- **HID** uses complete temperature product names from the OS, including numeric suffixes where applicable. Use HardwareCatalog.hidZone(_:) for these names.
-- **Illustration** requires a separate layout match. The [single fan service reference](https://support.apple.com/en-us/123173) and [bottom-off photograph](https://www.notebookcheck.net/fileadmin/_processed_/9/5/csm_macbook_pro_14_m5_case_13_39716d02cd.jpg) cover the base 14-inch M5. Motion requires a reported count of one and a valid channel zero reading. Other machines can report indexed speeds without placement.
-- **USB** is a pure resolver for previously checked direct USB 2 routes. The same receiver was physically moved between the three sockets of a Mac17,2 running 27.2.1. Match the direct host and child location IDs, both port numbers, HPM node and firmware location. The right socket reported port 4 and ordinal 3. The caller must join the host path to a unique controller and validate port type and number first. No polling, device inventory, hub support, bandwidth or wattage estimates are included.
-
-## Development and license
-
-Run `swift test` offline. See [contributing](CONTRIBUTING.md) for the import procedure and evidence requirements. Distributed under [MIT](LICENSE). Include the [FixStat license](FixStat-LICENSE.txt) as described in [third-party notices](THIRD_PARTY_NOTICES.md).
+Run `swift test` offline. See [contributing](CONTRIBUTING.md) for evidence requirements and how to regenerate these tables. Distributed under [MIT](LICENSE). Include the [FixStat license](FixStat-LICENSE.txt) as described in [third-party notices](THIRD_PARTY_NOTICES.md).
