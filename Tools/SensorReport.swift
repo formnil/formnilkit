@@ -10,11 +10,11 @@ import AppKit
 import Darwin
 
 struct FormnilTerminal: Sendable {
-    // 10D in terminal cells. Only the Interval takes the accent color.
+    // Open hinged L in terminal cells. Only the Interval takes the accent color.
     private static let rows = [
         ("██▀▀▀▀", "  ▟███▛", " ██▀▀▀█▙ ██▙ ▟██ ▐▙   ▌ ▌ ▌"),
         ("██▀▀  ", "█▛   ▟█", " ██▄▄▄█▛ ██ ▀ ██ ▐ ▜▙ ▌ ▌ ▌"),
-        ("██    ", "▟███▛  ", " ██  ▜█▙ ██   ██ ▐   ▜▌ ▌ ▙▄▄▄")
+        ("██    ", "▟███▛  ", " ██  ▜█▙ ██   ██ ▐   ▜▌ ▌ ▙▄▄▄▄▄")
     ]
     static let markWidth = rows.map { $0.0.count + $0.1.count + $0.2.count }.max()!
 
