@@ -154,6 +154,10 @@ For example, if a reading changes during an ordinary file copy, summarize the id
 
 Keep ambiguous readings unassigned. Never copy a map to a sibling configuration solely because the chip matches. A report can be useful even if no mapping changes.
 
+## Investigate power readings
+
+Add unverified observations to the [research backlog](Research/README.md#method-and-contributions). Keep them out of the Swift temperature mappings and generated files. SensorReport collects temperature evidence only.
+
 ## Submit a pull request
 
 Use Swift 6 on macOS 14 or later. No sibling checkout or network access is needed for local tests.

@@ -54,4 +54,6 @@ A five-second snapshot helps identify unmapped keys on your Mac. On the [base M5
 
 [Request coverage](https://github.com/formnil/formnilkit/issues/new?template=hardware.yml) with just your Mac details, or [run SensorReport](CONTRIBUTING.md#collect-sensor-readings) and [share the results](https://github.com/formnil/formnilkit/issues/new?template=sensor.yml).
 
+The [research backlog](Research/README.md) tracks unverified power readings separately from the sensor catalog.
+
 [MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [FixStat license](FixStat-LICENSE.txt)
