@@ -17,7 +17,7 @@ A model ID, processor string and macOS version are enough to request coverage. D
 
 ## Collect sensor readings
 
-[SensorReport.swift](Tools/SensorReport.swift) is an optional, standalone Terminal tool for macOS with Swift 6 installed. It discovers candidate keys directly from AppleSMC, even on Macs with no known mappings. Only `--auto` starts workloads. The tool never changes settings or sends data. The Swift interpreter may use its normal build cache.
+[SensorReport.swift](Tools/SensorReport.swift) is an optional, standalone Terminal tool for macOS with Swift 6 installed. It discovers candidate keys directly from AppleSMC, even on Macs with no known mappings. Only `--auto` and [`--power`](#investigate-power-readings) start workloads. The tool never changes settings or sends data. The Swift interpreter may use its normal build cache.
 
 ### Automatic CPU and GPU test
 
@@ -135,7 +135,7 @@ Sharing is optional. GitHub issues are public. Nothing is uploaded automatically
 
 ### Limitations
 
-AppleSMC is undocumented. The tool accepts only four-character alphanumeric keys starting with uppercase T, with float or signed 8.8 encoding and readings from 1 to 125 °C. These are filters for candidate data. Some keys may represent other values, and some Macs expose different formats or only named HID sensors. If nothing is readable, report the three system values above. Never run the tool with sudo or change security settings.
+AppleSMC is undocumented. For temperature readings the tool accepts only four-character alphanumeric keys starting with uppercase T, with float or signed 8.8 encoding and readings from 1 to 125 °C. These are filters for candidate data. Some keys may represent other values, and some Macs expose different formats or only named HID sensors. If nothing is readable, report the three system values above. Never run the tool with sudo or change security settings.
 
 ## Share a measurement from another tool
 
@@ -156,7 +156,29 @@ Keep ambiguous readings unassigned. Never copy a map to a sibling configuration 
 
 ## Investigate power readings
 
-Add unverified observations to the [research backlog](Research/README.md#method-and-contributions). Keep them out of the Swift temperature mappings and generated files. SensorReport collects temperature evidence only.
+Help test the [power rail hypotheses](Research/README.md) even if your Mac is missing from the catalog. These results stay separate from temperature mappings. You need macOS, Swift 6, a built-in Metal device and readable SMC power and temperature keys.
+
+1. Download the raw [SensorReport.swift](Tools/SensorReport.swift) file to Downloads. Run this command in Terminal.
+
+   ```sh
+   cd ~/Downloads
+   swift SensorReport.swift --power --save
+   ```
+
+2. Leave the Mac awake and otherwise idle for about two minutes. Keep the same power source, brightness and connected devices. Control-C cancels. The tool uses the same thermal and timing safeguards as [the automatic temperature test](#automatic-cpu-and-gpu-test).
+3. Review the local `FormnilKit-power-AC.md`, `FormnilKit-power-battery.md` or `FormnilKit-power-UPS.md`. [Share the Markdown](#review-and-share) in a SensorReport issue if you choose. Include any background activity or charging changes. One run is useful. For a paired comparison, let the Mac cool, change power source **between runs**, then repeat on the same Mac. Existing files are preserved.
+
+### What the power test measures
+
+The 124-second schedule alternates idle periods with six-second CPU, GPU, GPU, CPU, memory copy and memory copy trials. Each targets 30 ms of work per 100 ms. Copies run in memory between two 32 MiB buffers and also exercise the CPU. This test leaves the display and power settings alone. It cannot isolate display electronics.
+
+The tool checks only `PSTR`, `PMVR`, `PMVC`, `PPBR`, `PP0b`, `PP1b`, `PO5R`, `PBLR`, `IMVR`, `IMVC`, `IPBR` and `VP0R` with four-byte float encoding. It skips unavailable channels. Temperature readings guard the test and stay out of this report. Charging status is checked at the start and end. No raw recording or replay is available for this mode.
+
+Terminal flags wattage candidates only when both trials exceed every idle median by at least 0.1 W. This experimental filter requires all idle medians and both workload medians. A shared supply can appear under several workloads. No flag can also mean missing data.
+
+Each pair in the report gives the first and second change from the preceding idle period. For example, `0.6000 / 0.5500` means the reading rose in both trials. Each phase uses the median of the final eight polls at 2 Hz. A dash means fewer than three usable polls. A measured zero stays zero. Repeated polls can reflect the same hardware update.
+
+The same-poll checks compare `PMVR` and `PPBR` to their candidate current × voltage products and `PMVC` to `IMVC × 3.8`. The report also measures `PMVR − PMVC`. Keys can update at different times or have different meanings on other Macs. Agreement alone cannot establish a physical rail, conversion loss or independent wattage. Keep observations in the research backlog pending review.
 
 ## Submit a pull request
 

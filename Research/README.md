@@ -44,6 +44,8 @@ The difference was repeatable across power sources. Each row groups readings by 
 
 The source-switch test used six-second CPU and memory workloads with baseline intervals. The analysis excluded source transitions and collapsed consecutive identical `PMVR` readings. The conversion comparison also excluded samples where `PMVC` differed from `IMVC × 3.8 V` by more than 1 mW to reduce mismatched reads. Separate runs compared GPU compute with baseline and alternated a black and white window at unchanged brightness settings.
 
-To contribute, propose a documentation change here with the exact model, processor, macOS build or version, power source, workload, sampling interval, units and de-identified aggregate results. Include counterexamples and cite any shareable board references. Keep raw device logs, serial numbers and restricted schematics out of the repository.
+To contribute a report, [run SensorReport with `--power`](../CONTRIBUTING.md#investigate-power-readings). The tool compares workloads on one power source per run. Its sampling and load schedule differ from the original experiments above.
+
+Alternatively, propose a documentation change here with the exact model, processor, macOS build or version, power source, workload, sampling interval, units and de-identified aggregate results. Include counterexamples and cite any shareable board references. Keep raw device logs, serial numbers and restricted schematics out of the repository.
 
 Keep new hypotheses in this directory. Any future power mapping needs a separate review of its physical meaning, units, model scope and overlap with other readings. The current temperature lookup API does not cover power rails.

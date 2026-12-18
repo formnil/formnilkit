@@ -174,7 +174,7 @@ struct Probe: Codable, Equatable {
     }
 }
 
-/// Read only the index, key metadata and supported temperature candidates.
+/// Read only the index, key metadata and temperature candidates and opt-in research keys.
 /// AppleSMC uses an undocumented 80-byte message. Fail closed on unexpected replies.
 final class Controller {
     private var port: io_connect_t = 0
@@ -204,6 +204,19 @@ final class Controller {
         let status = IOConnectCallStructMethod(port, 2, message, message.count, &reply, &length)
         guard status == KERN_SUCCESS, length == 80, reply[40] == 0 else { return nil }
         return reply
+    }
+
+    func railKeys() -> [String] {
+        RailStudy.keys.filter { key in
+            guard let info = request(.info, key: key), info[28] == 4,
+                  info[29...31].allSatisfy({ $0 == 0 }) else { return false }
+            return String(decoding: info[32..<36].reversed(), as: UTF8.self) == Encoding.float.rawValue
+        }
+    }
+
+    func rail(_ key: String) -> Double? {
+        guard RailStudy.keys.contains(key), let row = request(.read, key: key, encoding: .float) else { return nil }
+        return RailStudy.decode(Array(row[48..<52]))
     }
 
     func discover() -> [Probe] {
@@ -292,7 +305,7 @@ func rows(_ probes: [Probe], _ phases: [[String: [Double]]],
     }
 }
 
-enum Workload { case idle, cpu, gpu }
+enum Workload { case idle, cpu, gpu, copy }
 
 struct Trial {
     let name: String
@@ -633,36 +646,170 @@ func replay(_ file: String, save: Bool) {
     }
 }
 
-func capture(_ controller: Controller, _ probes: [Probe]) -> Recording {
+// Research only. These keys and candidate units are not catalog mappings.
+enum RailStudy {
+    static let watts = ["PSTR", "PMVR", "PMVC", "PPBR", "PP0b", "PP1b", "PO5R", "PBLR"]
+    static let currents = ["IMVR", "IMVC", "IPBR"]
+    static let keys = watts + currents + ["VP0R"]
+    static let schedule = Trial.schedule + [
+        Trial(name: "Copy 1", seconds: 6, work: .copy),
+        Trial(name: "Rest", seconds: 10, work: .idle),
+        Trial(name: "Copy 2", seconds: 6, work: .copy),
+        Trial(name: "Final", seconds: 10, work: .idle)
+    ]
+
+    static func chargingState() -> String {
+        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+              let sources = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef] else { return "unknown" }
+        for item in sources {
+            guard let data = IOPSGetPowerSourceDescription(info, item)?.takeUnretainedValue() as? [String: Any],
+                  data[kIOPSTypeKey] as? String == kIOPSInternalBatteryType,
+                  let charging = data[kIOPSIsChargingKey] as? Bool else { continue }
+            return charging ? "charging" : "not charging"
+        }
+        return "unknown"
+    }
+
+    static func decode(_ bytes: [UInt8]) -> Double? {
+        guard bytes.count == 4 else { return nil }
+        let bits = bytes.reversed().reduce(UInt32.zero) { ($0 << 8) | UInt32($1) }
+        let value = Double(Float(bitPattern: bits))
+        return value.isFinite && abs(value) <= 1000 ? value : nil
+    }
+
+    // Subtract within each poll. Missing operands never become zero.
+    static func derived(_ row: [String: Double]) -> [String: Double] {
+        var result = [String: Double]()
+        if let a = row["PMVR"], let b = row["PMVC"] { result["PMVR − PMVC"] = a - b }
+        if let b = row["PMVC"], let i = row["IMVC"] { result["|PMVC − 3.8 × IMVC|"] = abs(b - 3.8 * i) }
+        if let v = row["VP0R"] {
+            for (p, i) in [("PMVR", "IMVR"), ("PPBR", "IPBR")] {
+                if let w = row[p], let amps = row[i] {
+                    result["|\(p) − VP0R × \(i)|"] = abs(w - v * amps)
+                }
+            }
+        }
+        return result
+    }
+
+    static func contrasts(_ levels: [Double?], work: Workload) -> [Double?] {
+        guard levels.count == schedule.count else { return [] }
+        return schedule.indices.filter { schedule[$0].work == work }.map { i in
+            guard i > 0, let baseline = levels[i-1], let active = levels[i] else { return nil }
+            return active - baseline
+        }
+    }
+
+    // A descriptive screen only. A shared supply can pass for several workloads.
+    static func repeatedRise(_ levels: [Double?], work: Workload) -> Bool {
+        guard levels.count == schedule.count, work != .idle else { return false }
+        let idle = schedule.indices.filter { schedule[$0].work == .idle }
+        let active = schedule.indices.filter { schedule[$0].work == work }
+        guard (idle + active).allSatisfy({ levels[$0] != nil }),
+              let highest = idle.compactMap({ levels[$0] }).max(),
+              let lowest = active.compactMap({ levels[$0] }).min() else { return false }
+        return lowest >= highest + 0.1
+    }
+
+    static func number(_ value: Double?) -> String {
+        guard let value else { return "—" }
+        return String(format: "%.4f", locale: Locale(identifier: "en_US_POSIX"), value)
+    }
+
+    static func render(_ frames: [[String: Double]], host: String, source: String,
+                       workers: Int, memory: String, batches: [Int]) -> [String] {
+        let samples = frames.map { $0.merging(derived($0)) { original, _ in original } }
+        let checks = Set(frames.flatMap { derived($0).keys }).sorted()
+        let loads: [(Workload, String)] = [(.cpu, "CPU"), (.gpu, "GPU"), (.copy, "Copy")]
+        var rises = Array(repeating: [String](), count: loads.count)
+        var report = [
+            "### FormnilKit power research v1", "",
+            "\(host) · Power: \(source) · CPU workers: \(workers) · Metal: \(memory)",
+            "Metal batches: " + batches.map(String.init).joined(separator: ", ") + ". Copy: two 32 MiB buffers. Target: 30 ms per 100 ms for each load.",
+            "", "**Unverified.** Candidate units only. Shared rails can overlap. Differences do not establish conversion losses.",
+        ]
+        var changes = [
+            "", "Each pair shows changes from the preceding idle median, in trial order. A dash means insufficient samples.",
+            "", "| Key | Unit | CPU 1 / 2 | GPU 1 / 2 | Copy 1 / 2 |",
+            "| --- | --- | ---: | ---: | ---: |"
+        ]
+        var details = ["| Key | " + schedule.map { $0.name }.joined(separator: " | ") + " |",
+                       "| --- |" + String(repeating: " ---: |", count: schedule.count)]
+        var missing = [String]()
+        for key in keys + checks {
+            var start = 0
+            let levels: [Double?] = schedule.map { trial in
+                start += trial.seconds * 2
+                return median(samples[(start-8)..<start].compactMap { $0[key] })
+            }
+            guard levels.contains(where: { $0 != nil }) else { missing.append(key); continue }
+            let unit = currents.contains(key) ? "A" : key == "VP0R" ? "V" : "W"
+            let label = key.replacingOccurrences(of: "|", with: "\\|")
+            let pairs = loads.indices.map { i in
+                let work = loads[i].0
+                if watts.contains(key), repeatedRise(levels, work: work) { rises[i].append(key) }
+                return contrasts(levels, work: work).map(number).joined(separator: " / ")
+            }
+            changes.append("| \(label) | \(unit) | " + pairs.joined(separator: " | ") + " |")
+            details.append("| \(label) | " + levels.map(number).joined(separator: " | ") + " |")
+        }
+        let rule = "At least 0.1 W above every idle median in both trials"
+        report += ["", rule, ""]
+        note(rule)
+        for (i, load) in loads.enumerated() {
+            let names = rises[i].isEmpty ? "none flagged" : rises[i].joined(separator: ", ")
+            let line = load.1 + " · " + names
+            report.append("- " + line)
+            note(line)
+        }
+        if !missing.isEmpty { report += ["", "Unavailable: " + missing.joined(separator: ", ")] }
+        report += changes
+        report += ["", "Phase medians at 2 Hz over the final four seconds (minimum three valid polls). Absolute errors use readings from the same poll.", ""]
+        return report + details
+    }
+}
+
+func runTrials(_ controller: Controller, _ probes: [Probe], rails: [String] = [])
+    -> (frames: [[String: Double]], source: String, workers: Int, memory: String, batches: [Int]) {
+    let schedule = rails.isEmpty ? Trial.schedule : RailStudy.schedule
     let system = ProcessInfo.processInfo
-    let workers = max(1, min(3, system.activeProcessorCount - 1))
+    let workers = rails.isEmpty ? max(1, min(3, system.activeProcessorCount - 1)) : 1
     let source = power()
+    if !rails.isEmpty && source == "unknown" { fail("Cannot determine the power source.") }
     func sample() -> [String: Double] {
         var values = [String: Double]()
         for probe in probes { values[probe.key] = controller.read(probe) }
         let maximum = values.values.max()
         if let reason = stopReason(maximum: maximum, nominal: system.thermalState == .nominal,
                                    stablePower: power() == source) {
-            fail("Automatic test stopped. \(reason) You can still run a snapshot without --auto.")
+            fail("Automatic test stopped. \(reason) You can still run a snapshot without workload flags.")
+        }
+        if !rails.isEmpty {
+            values.removeAll(keepingCapacity: true)
+            for key in rails { values[key] = controller.rail(key) }
+            guard RailStudy.watts.contains(where: { values[$0] != nil }) else { fail("No readable power candidates.") }
         }
         return values
     }
 
     let screen = Display.screen
-    let duration = Trial.schedule.reduce(0) { $0 + $1.seconds }
+    let duration = schedule.reduce(0) { $0 + $1.seconds }
     var elapsed = 0
     note(screen.styled ? "Leave the Mac idle for about \(duration)s. Control-C cancels.\n" :
-        "Automatic CPU and Metal trials · about \(duration)s. Leave the Mac idle. Control-C cancels.")
+        "Automatic workload trials · about \(duration)s. Leave the Mac idle. Control-C cancels.")
     _ = sample()
     guard let gpu = MetalWork() else {
         fail("A built-in Metal device and shader compiler are required. Try a snapshot without --auto.")
     }
 
+    let size = rails.isEmpty ? 0 : 32 * 1024 * 1024
+    var input = [UInt8](repeating: 1, count: size)
+    var destination = [UInt8](repeating: 2, count: size)
     var frames = [[String: Double]]()
     var batches = [Int]()
-    for (index, trial) in Trial.schedule.enumerated() {
+    for (index, trial) in schedule.enumerated() {
         if !screen.live {
-            note("[\(index + 1)/\(Trial.schedule.count)] \(trial.name) · \(trial.seconds)s")
+            note("[\(index + 1)/\(schedule.count)] \(trial.name) · \(trial.seconds)s")
         }
         var completed = 0
         let start = system.systemUptime
@@ -672,17 +819,31 @@ func capture(_ controller: Controller, _ probes: [Probe]) -> Recording {
                 screen.tick(trial.name, elapsed: elapsed + step / 2, total: duration)
             }
             let deadline = start + Double(step) / 2
-            switch trial.work {
-            case .idle: Thread.sleep(forTimeInterval: max(0, deadline - system.systemUptime))
-            case .gpu:
+            if trial.work == .idle {
+                Thread.sleep(forTimeInterval: max(0, deadline - system.systemUptime))
+            } else if trial.work == .gpu && rails.isEmpty {
                 completed += gpu.run(until: deadline)
-            case .cpu:
-                // Limit shared package heating so the GPU comparison remains informative.
+            } else {
+                // Preserve v1 temperature recordings. Rail trials use shorter bursts for all loads.
+                let burst = rails.isEmpty ? 0.060 : 0.030
                 for pulse in 0..<5 {
                     let end = deadline - Double(4 - pulse) / 10
-                    let pause = end - 0.060 - system.systemUptime
+                    let pause = end - burst - system.systemUptime
                     if pause > 0 { Thread.sleep(forTimeInterval: pause) }
-                    exerciseCPU(workers: workers, until: end)
+                    switch trial.work {
+                    case .idle: break
+                    case .cpu: exerciseCPU(workers: workers, until: end)
+                    case .gpu: completed += gpu.run(until: end)
+                    case .copy:
+                        while system.systemUptime < end {
+                            input.withUnsafeBytes { src in
+                                destination.withUnsafeMutableBytes { dst in
+                                    _ = memcpy(dst.baseAddress!, src.baseAddress!, size)
+                                }
+                            }
+                            swap(&input, &destination)
+                        }
+                    }
                 }
             }
             let values = sample()
@@ -702,8 +863,13 @@ func capture(_ controller: Controller, _ probes: [Probe]) -> Recording {
         screen.tick("Complete", elapsed: elapsed, total: duration)
         note("\n")
     }
-    return Recording(probes: probes, source: source, workers: workers, memory: gpu.deviceType,
-                     batches: batches, frames: frames)
+    return (frames, source, workers, gpu.deviceType, batches)
+}
+
+func capture(_ controller: Controller, _ probes: [Probe]) -> Recording {
+    let run = runTrials(controller, probes)
+    return Recording(probes: probes, source: run.source, workers: run.workers, memory: run.memory,
+                     batches: run.batches, frames: run.frames)
 }
 
 func render(_ recording: Recording, identity: String) -> [String] {
@@ -736,7 +902,7 @@ func render(_ recording: Recording, identity: String) -> [String] {
     return report
 }
 
-func collect(_ phases: [Phase], automatic: Bool, save: Bool, record: Bool) {
+func collect(_ phases: [Phase], automatic: Bool, save: Bool, record: Bool, research: Bool = false) {
     let screen = Display.screen
     if !screen.styled { note("Local read-only report. Nothing is uploaded. Press Control-C to cancel.") }
     let host: String
@@ -757,6 +923,22 @@ func collect(_ phases: [Phase], automatic: Bool, save: Bool, record: Bool) {
     guard let controller = Controller() else { fail(unsupported) }
     let probes = controller.discover()
     guard !probes.isEmpty else { fail(unsupported) }
+    if research {
+        let keys = controller.railKeys()
+        guard keys.contains(where: RailStudy.watts.contains) else {
+            fail("No supported float power keys on this Mac. No workloads started.")
+        }
+        note("Experimental CPU, GPU and memory trials. Keep power connected or stay on battery.")
+        let before = RailStudy.chargingState()
+        let run = runTrials(controller, probes, rails: keys)
+        let after = RailStudy.chargingState()
+        let status = before == after ? before : before + " → " + after
+        note("Experimental power readings · unverified")
+        let report = RailStudy.render(run.frames, host: host, source: run.source + " (" + status + ")",
+                                      workers: run.workers, memory: run.memory, batches: run.batches)
+        output(report, kind: "power-" + run.source, save: save)
+        return
+    }
     if automatic {
         let recording = capture(controller, probes)
         let report = render(recording, identity: host)
@@ -867,8 +1049,54 @@ func output(_ report: [String], kind: String, save: Bool) {
 
 #if SELF_TEST
 func check(_ condition: Bool) { precondition(condition) }
+func checkRailStudy() {
+    let schedule = RailStudy.schedule
+    check(schedule.reduce(0) { $0 + $1.seconds } == 124)
+    check(RailStudy.keys.count == Set(RailStudy.keys).count)
+    check(RailStudy.keys.allSatisfy { $0.utf8.count == 4 })
+    check(RailStudy.decode([0, 0, 0, 0]) == 0)
+    check(RailStudy.decode([0, 0, 128, 191]) == -1)
+    check(RailStudy.decode([0, 0, 128, 127]) == nil)
+    check(RailStudy.decode([0, 0, 192, 127]) == nil)
+    check(RailStudy.decode([0, 1]) == nil)
+    check(RailStudy.derived(["PMVR": 1, "IPBR": 1]).isEmpty)
+    let derived = RailStudy.derived(["PMVR": 12, "PMVC": 11.4, "PPBR": 6,
+                                     "VP0R": 12, "IMVR": 1, "IPBR": 0.5, "IMVC": 3])
+    check(abs((derived["PMVR − PMVC"] ?? 0) - 0.6) < 0.00001)
+    check(derived["|PMVR − VP0R × IMVR|"] == 0)
+    check(derived["|PPBR − VP0R × IPBR|"] == 0)
+    check((derived["|PMVC − 3.8 × IMVC|"] ?? 1) < 0.00001)
+    let levels: [Double?] = [1, 3, 4, 5, 3, 2, nil, 4, 5, 7, 3, 9, 1]
+    check(RailStudy.contrasts(levels, work: .cpu) == [2, nil])
+    check(RailStudy.contrasts(levels, work: .gpu) == [1, -1])
+    check(RailStudy.contrasts(levels, work: .copy) == [2, 6])
+    check(!RailStudy.repeatedRise(levels, work: .copy))
+    var peaks = schedule.map { $0.work == .gpu ? 2.0 : 1.0 } as [Double?]
+    check(RailStudy.repeatedRise(peaks, work: .gpu))
+    peaks[3] = 1.05
+    check(!RailStudy.repeatedRise(peaks, work: .gpu))
+    peaks[3] = 2
+    peaks[0] = 3
+    check(!RailStudy.repeatedRise(peaks, work: .gpu))
+    var frames = [[String: Double]]()
+    for trial in schedule {
+        let load = trial.work == .cpu ? 4.0 : 1.0
+        frames += Array(repeating: ["PMVR": 99.0], count: trial.seconds * 2 - 8)
+        frames += Array(repeating: ["PMVR": load, "PMVC": 1, "PPBR": 0, "IPBR": 0, "VP0R": 12], count: 8)
+    }
+    let report = RailStudy.render(frames, host: "Test", source: "AC", workers: 1, memory: "test", batches: [1, 2])
+    check(report.contains("- CPU · PMVR"))
+    check(report.contains("- GPU · none flagged"))
+    check(report.contains(where: { $0.hasPrefix("| PMVR | W | 3.0000 / 3.0000 |") }))
+    check(report.contains(where: { $0.hasPrefix("| PMVR − PMVC | W | 3.0000 / 3.0000 |") }))
+    check(report.contains(where: { $0.hasPrefix("| PPBR | W | 0.0000 / 0.0000 |") }))
+    check(report.contains(where: { $0.contains("Unavailable: PSTR") }))
+    check(report.contains(where: { $0.contains("**Unverified.**") }))
+}
+checkRailStudy()
+
 check(!Sharing.instructions(file: nil).contains("pbcopy"))
-for kind in ["automatic", "snapshot", "comparison", "replay"] {
+for kind in ["automatic", "snapshot", "comparison", "replay", "power-AC", "power-battery"] {
     let filename = "FormnilKit-\(kind).md"
     let guide = Sharing.instructions(file: filename)
     check(guide.contains("pbcopy < " + filename) && guide.contains(Sharing.form))
@@ -982,16 +1210,20 @@ let options = Set(arguments)
 if options == ["--help"] {
     Display.start("Usage")
     print("""
-    swift SensorReport.swift [--auto [--record] | --compare] [--save]
+    swift SensorReport.swift [--auto [--record] | --compare | --power] [--save]
     swift SensorReport.swift --replay FILE [--save]
     --plain disables interactive styling and progress updates.
     --record writes FormnilKit-recording.json and omits hardware identity from both outputs.
     --replay scores the JSON offline. Add --save for FormnilKit-replay.md.
     Default: 5s snapshot. --compare: 40s guided comparison with your own activity.
     --auto runs two CPU and two GPU trials in about 92s and summarizes responses.
+    --power runs 124s of experimental rail tests. --save writes FormnilKit-power-SOURCE.md.
     --save creates FormnilKit-automatic.md, FormnilKit-snapshot.md or FormnilKit-comparison.md.
     Otherwise prints Markdown. No uploads. Never run with sudo.
     """)
+} else if arguments.count == options.count && (options == ["--power"] || options == ["--power", "--save"]) {
+    Display.start("Power research")
+    collect([], automatic: false, save: options.contains("--save"), record: false, research: true)
 } else if arguments.first == "--replay", arguments.count == 2 || arguments.count == 3,
           !arguments[1].hasPrefix("--"), arguments.count == 2 || arguments[2] == "--save" {
     Display.start("Replay")

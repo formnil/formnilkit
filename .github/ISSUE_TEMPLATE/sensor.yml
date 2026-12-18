@@ -1,5 +1,5 @@
 name: Share a SensorReport
-description: Paste an automatic test, snapshot, comparison or replay from SensorReport.
+description: Paste an automatic test, snapshot, comparison, experimental power test or replay from SensorReport.
 title: "[SensorReport] "
 body:
   - type: markdown
@@ -21,7 +21,7 @@ body:
     id: context
     attributes:
       label: Test context
-      description: For a guided comparison, describe your activity. For a recording or replay, include the source Mac model and chip only if you want to share them.
+      description: For power research, mention charging changes, background activity and any paired run. For a guided comparison, describe your activity. For a recording or replay, include the source Mac model and chip only if you want to share them.
   - type: checkboxes
     id: privacy
     attributes:
