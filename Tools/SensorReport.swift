@@ -114,6 +114,172 @@ struct FormnilTerminal: Sendable {
 }
 // END FORMNIL TERMINAL 1
 
+// The picker only builds arguments. Direct commands and menu choices share the same runner.
+struct ReportMenu {
+    enum Mode: Int, CaseIterable {
+        case snapshot = 1, automatic, power, comparison, replay
+
+        var item: (title: String, duration: String, hint: String, flag: String) {
+            switch self {
+            case .snapshot: ("Quick snapshot", "5 sec", "Read temperatures without starting a workload.", "--snapshot")
+            case .automatic: ("CPU & GPU", "1 min 32 sec", "Run two CPU and two GPU trials. Keep power steady.", "--auto")
+            case .power: ("Power rails", "2 min 04 sec", "Experimental CPU, GPU and memory tests. Stay on one source.", "--power")
+            case .comparison: ("Guided comparison", "40 sec", "Start your own activity when prompted.", "--compare")
+            case .replay: ("Replay a recording", "Offline", "Analyze a local JSON file without using the sensors.", "--replay")
+            }
+        }
+    }
+
+    var mode = Mode.snapshot
+    var save = true
+    var record = false
+    var output: String { save ? "Save Markdown" : "Print in Terminal" }
+
+    mutating func move(_ delta: Int) {
+        let count = Mode.allCases.count
+        select(Mode.allCases[(mode.rawValue - 1 + delta + count) % count])
+    }
+
+    mutating func select(_ newMode: Mode) {
+        if newMode != mode { record = false }
+        mode = newMode
+    }
+
+    func arguments(file: String? = nil) -> [String] {
+        var args = [mode.item.flag]
+        if mode == .replay, let file { args.append(file) }
+        if mode == .automatic && record { args.append("--record") }
+        if save { args.append("--save") }
+        return args
+    }
+
+    func lines(_ screen: FormnilTerminal) -> [String] {
+        var result = Mode.allCases.map { entry in
+            let marker = entry == mode ? "›" : " "
+            let line = screen.pair(" \(marker)  \(entry.rawValue)   " + entry.item.title, entry.item.duration + " ")
+            return entry == mode && screen.colored ? "\u{1B}[7m" + line + "\u{1B}[0m" : line
+        }
+        result += ["", mode.item.hint, "", screen.pair("← →  Output", output)]
+        if mode == .automatic {
+            result.append(screen.pair("R    Record JSON", record ? "On · omit Mac identity" : "Off"))
+        } else {
+            result.append("Nothing is uploaded.")
+        }
+        result += ["", "↑ ↓  Select     1–5  Jump     Return  Start     Q  Quit"]
+        return result
+    }
+
+    // Restore canonical input before a file prompt, workload or exit.
+    mutating func navigate(_ screen: FormnilTerminal) -> Bool? {
+        var original = termios()
+        guard tcgetattr(STDIN_FILENO, &original) == 0 else { return nil }
+        var input = original
+        input.c_lflag &= ~tcflag_t(ICANON | ECHO | ISIG | IEXTEN)
+        withUnsafeMutableBytes(of: &input.c_cc) {
+            $0[Int(VMIN)] = 1
+            $0[Int(VTIME)] = 0
+        }
+        guard tcsetattr(STDIN_FILENO, TCSANOW, &input) == 0 else { return nil }
+        defer { tcsetattr(STDIN_FILENO, TCSANOW, &original) }
+        func byte() -> UInt8? {
+            var value: UInt8 = 0
+            return read(STDIN_FILENO, &value, 1) == 1 ? value : nil
+        }
+        func nextByte() -> UInt8? {
+            var fd = pollfd(fd: STDIN_FILENO, events: Int16(POLLIN), revents: 0)
+            return poll(&fd, 1, 120) > 0 ? byte() : nil
+        }
+        let count = lines(screen).count
+        func clear() {
+            screen.write("\r\u{1B}[\(count - 1)A\u{1B}[J")
+        }
+        while true {
+            screen.write(lines(screen).joined(separator: "\n"))
+            guard let key = byte() else { clear(); return false }
+            if FormnilTerminal.terminalWidth() < 61 {
+                note("")
+                return nil
+            }
+            clear()
+            switch key {
+            case 3, 4, 81, 113: return false
+            case 10, 13: return true
+            case 49...53:
+                if let choice = Mode(rawValue: Int(key - 48)) { select(choice) }
+            case 82, 114:
+                if mode == .automatic { record.toggle() }
+            case 27:
+                guard let prefix = nextByte() else { return false }
+                guard prefix == 91 || prefix == 79, let direction = nextByte() else { continue }
+                switch direction {
+                case 65: move(-1)
+                case 66: move(1)
+                case 67, 68: save.toggle()
+                default: break
+                }
+            default: break
+            }
+        }
+    }
+
+    static func ask(_ prompt: String, choices: [String]) -> String? {
+        while true {
+            Display.screen.write(prompt + " ")
+            guard let line = readLine() else { return nil }
+            let answer = line.trimmingCharacters(in: .whitespaces).lowercased()
+            if answer == "q" { return nil }
+            if choices.contains(answer) { return answer }
+            note("Choose a listed option or Q to quit.")
+        }
+    }
+
+    mutating func numbered() -> Bool {
+        for entry in Mode.allCases {
+            note("\(entry.rawValue)  \(entry.item.title) · \(entry.item.duration)")
+        }
+        guard let answer = Self.ask("Choose 1–5 or Q to quit", choices: ["1", "2", "3", "4", "5"]),
+              let number = Int(answer), let entry = Mode(rawValue: number) else { return false }
+        select(entry)
+        note(entry.item.hint)
+        if mode == .automatic {
+            guard let choice = Self.ask("Also record JSON without Mac identity? [y/N]", choices: ["", "n", "y"]) else { return false }
+            record = choice == "y"
+        }
+        guard let target = Self.ask("Save Markdown or print in Terminal? [S/p]", choices: ["", "s", "p"]) else { return false }
+        save = target != "p"
+        return true
+    }
+
+    static func choose() -> [String] {
+        let screen = Display.screen
+        if screen.styled { Display.start("Choose a test") } else { note("SensorReport · Choose a test") }
+        var menu = ReportMenu()
+        var size = winsize()
+        let fits = ioctl(STDERR_FILENO, TIOCGWINSZ, &size) == 0 && size.ws_row >= 19 && screen.columns >= 61
+        let chosen = screen.live && fits ? menu.navigate(screen) : nil
+        if let chosen {
+            guard chosen else { exit(0) }
+        } else {
+            guard menu.numbered() else { exit(0) }
+        }
+        if chosen != nil {
+            screen.write("\u{1B}[2A\u{1B}[J")
+            note(screen.bold(screen.pair("<>  FormnilKit / SensorReport", menu.mode.item.title)) + "\n")
+        } else {
+            note(screen.bold(menu.mode.item.title) + "\n")
+        }
+        note(screen.pair("Output", menu.output))
+        if menu.mode == .replay {
+            screen.write("Recording path [FormnilKit-recording.json] ")
+            guard let line = readLine() else { exit(0) }
+            let path = line.trimmingCharacters(in: .whitespaces)
+            let file = path.isEmpty ? Recording.filename : (path as NSString).expandingTildeInPath
+            return menu.arguments(file: file)
+        }
+        return menu.arguments()
+    }
+}
+
 enum Display {
     static let screen = FormnilTerminal.current(plain: CommandLine.arguments.contains("--plain"))
 
@@ -122,8 +288,8 @@ enum Display {
         note(screen.header(symbol: "<>", product: "FormnilKit", tool: "SensorReport", detail: mode))
     }
 
-    static func results(_ summary: ResponseSummary) {
-        guard screen.styled, CommandLine.arguments.contains("--save") else {
+    static func results(_ summary: ResponseSummary, save: Bool) {
+        guard screen.styled, save else {
             note(summary.terminal)
             return
         }
@@ -640,7 +806,7 @@ func replay(_ file: String, save: Bool) {
         }
         let recording = try Recording.decode(Data(contentsOf: url))
         note(Display.screen.styled ? "Offline replay. No hardware test.\n" : "Offline replay. No sensor access or workload.")
-        output(render(recording, identity: Recording.anonymous), kind: "replay", save: save)
+        output(render(recording, identity: Recording.anonymous, save: save), kind: "replay", save: save)
     } catch {
         fail("Cannot replay this file. Use a complete version 1 SensorReport JSON recording (up to 8 MiB).")
     }
@@ -872,14 +1038,14 @@ func capture(_ controller: Controller, _ probes: [Probe]) -> Recording {
                      batches: run.batches, frames: run.frames)
 }
 
-func render(_ recording: Recording, identity: String) -> [String] {
+func render(_ recording: Recording, identity: String, save: Bool = false) -> [String] {
     let probes = recording.probes
     let (frames, samples) = recording.measurements()
     let peak = frames.compactMap { $0.values.max() }.max() ?? 0
     let summary = ResponseSummary(probes, samples, frames: frames)
     let data = rows(probes, samples, summary: summary)
     guard !data.isEmpty else { fail("No stable temperature readings. Try a snapshot instead.") }
-    Display.results(summary)
+    Display.results(summary, save: save)
     let headings = Trial.schedule.map { "\($0.name) (\($0.seconds)s)" }
     let batchCounts = recording.batches.map { String($0) }.joined(separator: ", ")
     let peakText = String(format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), peak)
@@ -941,7 +1107,7 @@ func collect(_ phases: [Phase], automatic: Bool, save: Bool, record: Bool, resea
     }
     if automatic {
         let recording = capture(controller, probes)
-        let report = render(recording, identity: host)
+        let report = render(recording, identity: host, save: save)
         if record {
             do {
                 try recording.export()
@@ -1095,6 +1261,32 @@ func checkRailStudy() {
 }
 checkRailStudy()
 
+func checkMenu() {
+    var picker = ReportMenu()
+    check(picker.arguments() == ["--snapshot", "--save"])
+    picker.move(-1)
+    check(picker.arguments(file: "sample.json") == ["--replay", "sample.json", "--save"])
+    picker.move(1)
+    check(picker.mode == .snapshot)
+    picker.save = false
+    picker.select(.automatic)
+    picker.record = true
+    check(picker.arguments() == ["--auto", "--record"])
+    picker.select(.power)
+    check(!picker.record && picker.arguments() == ["--power"])
+    picker.select(.comparison)
+    check(picker.arguments() == ["--compare"])
+    let terminal = FormnilTerminal(styled: true, colored: false, live: true, columns: 61)
+    let height = picker.lines(terminal).count
+    for mode in ReportMenu.Mode.allCases {
+        picker.select(mode)
+        let lines = picker.lines(terminal)
+        check(lines.count == height)
+        check(lines.allSatisfy { $0.count <= 60 && !$0.contains("\n") && !$0.contains("\u{1B}") })
+        check(lines.filter { $0.hasPrefix(" ›") }.count == 1)
+    }
+}
+checkMenu()
 check(!Sharing.instructions(file: nil).contains("pbcopy"))
 for kind in ["automatic", "snapshot", "comparison", "replay", "power-AC", "power-battery"] {
     let filename = "FormnilKit-\(kind).md"
@@ -1205,35 +1397,44 @@ let plain = FormnilTerminal(styled: false, colored: false, live: false, columns:
 check(plain.header(symbol: "<>", product: "FormnilKit", tool: "SensorReport", detail: "Replay").isEmpty)
 print("SensorReport checks passed")
 #else
-let arguments = CommandLine.arguments.dropFirst().filter { $0 != "--plain" }
+let supplied = CommandLine.arguments.dropFirst().filter { $0 != "--plain" }
+let terminalInput = Sharing.interactive && isatty(STDIN_FILENO) == 1
+let menu = supplied == ["--menu"] || (CommandLine.arguments.count == 1 && terminalInput)
+if menu && !terminalInput {
+    fail("The menu needs an interactive terminal. Use --help for direct commands.")
+}
+let arguments = menu ? ReportMenu.choose() : supplied
 let options = Set(arguments)
 if options == ["--help"] {
     Display.start("Usage")
     print("""
-    swift SensorReport.swift [--auto [--record] | --compare | --power] [--save]
+    swift SensorReport.swift [--menu]
+    swift SensorReport.swift [--snapshot | --auto [--record] | --compare | --power] [--save]
     swift SensorReport.swift --replay FILE [--save]
     --plain disables interactive styling and progress updates.
     --record writes FormnilKit-recording.json and omits hardware identity from both outputs.
     --replay scores the JSON offline. Add --save for FormnilKit-replay.md.
-    Default: 5s snapshot. --compare: 40s guided comparison with your own activity.
+    No flags opens the menu in Terminal. Redirected output and --plain keep the 5s snapshot.
+    --snapshot: 5s passive scan. --compare: 40s guided comparison with your own activity.
     --auto runs two CPU and two GPU trials in about 92s and summarizes responses.
     --power runs 124s of experimental rail tests. --save writes FormnilKit-power-SOURCE.md.
     --save creates FormnilKit-automatic.md, FormnilKit-snapshot.md or FormnilKit-comparison.md.
     Otherwise prints Markdown. No uploads. Never run with sudo.
     """)
 } else if arguments.count == options.count && (options == ["--power"] || options == ["--power", "--save"]) {
-    Display.start("Power research")
+    if !menu { Display.start("Power research") }
     collect([], automatic: false, save: options.contains("--save"), record: false, research: true)
 } else if arguments.first == "--replay", arguments.count == 2 || arguments.count == 3,
           !arguments[1].hasPrefix("--"), arguments.count == 2 || arguments[2] == "--save" {
-    Display.start("Replay")
+    if !menu { Display.start("Replay") }
     replay(arguments[1], save: arguments.count == 3)
 } else if arguments.count == options.count,
-          options.isSubset(of: ["--compare", "--auto", "--save", "--record"]),
+          options.isSubset(of: ["--compare", "--auto", "--save", "--record", "--snapshot"]),
+          !options.contains("--snapshot") || options.isSubset(of: ["--snapshot", "--save"]),
           !options.isSuperset(of: ["--compare", "--auto"]),
           !options.contains("--record") || options.contains("--auto") {
     let mode = options.contains("--compare") ? "Comparison" : "Snapshot"
-    Display.start(options.contains("--auto") ? "Automatic" : mode)
+    if !menu { Display.start(options.contains("--auto") ? "Automatic" : mode) }
     if options.contains("--save") && options.contains("--record") &&
         FileManager.default.fileExists(atPath: "FormnilKit-automatic.md") {
         fail("Automatic report already exists. Move it before recording again.")

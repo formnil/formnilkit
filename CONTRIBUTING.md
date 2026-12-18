@@ -17,7 +17,30 @@ A model ID, processor string and macOS version are enough to request coverage. D
 
 ## Collect sensor readings
 
-[SensorReport.swift](Tools/SensorReport.swift) is an optional, standalone Terminal tool for macOS with Swift 6 installed. It discovers candidate keys directly from AppleSMC, even on Macs with no known mappings. Only `--auto` and [`--power`](#investigate-power-readings) start workloads. The tool never changes settings or sends data. The Swift interpreter may use its normal build cache.
+[SensorReport.swift](Tools/SensorReport.swift) is an optional, standalone Terminal tool for macOS with Swift 6 installed. It discovers candidate keys directly from AppleSMC, even on Macs with no known mappings. Only **CPU & GPU** (`--auto`) and **Power rails** ([`--power`](#investigate-power-readings)) start workloads. The tool never changes settings or sends data. The Swift interpreter may use its normal build cache.
+
+### Interactive menu
+
+Download the [raw Swift file](https://raw.githubusercontent.com/formnil/formnilkit/main/Tools/SensorReport.swift) to Downloads. Open Terminal and run the following commands.
+
+```sh
+cd ~/Downloads
+swift SensorReport.swift
+```
+
+Use ↑ and ↓ or a number to select a test. Use ← or → to switch between saving Markdown in the current directory and printing in Terminal. Press Return to start or Q to quit. The menu defaults to saving a quick snapshot. Existing files are preserved.
+
+| Selection | Time | Direct command |
+| --- | --- | --- |
+| 1 · [Quick snapshot](#five-second-snapshot) | 5 sec | `swift SensorReport.swift --snapshot` |
+| 2 · [CPU & GPU](#automatic-cpu-and-gpu-test) | 92 sec | `swift SensorReport.swift --auto` |
+| 3 · [Power rails](#investigate-power-readings) | 124 sec | `swift SensorReport.swift --power` |
+| 4 · [Guided comparison](#guided-comparison) | 40 sec | `swift SensorReport.swift --compare` |
+| 5 · [Replay a recording](#record-and-replay) | Offline | `swift SensorReport.swift --replay FormnilKit-recording.json` |
+
+On **CPU & GPU**, press R to opt into [recording](#record-and-replay). Moving to another test turns recording off. For replay, enter a local JSON path or press Return to use `FormnilKit-recording.json` in the current folder.
+
+Small terminals, VoiceOver and Reduce Motion use numbered prompts. Use `--menu --plain` for the same prompts without styling. With redirected input or output, or in CI, no arguments still runs a passive snapshot. Direct commands skip the menu and print Markdown unless you add `--save`. Use `--help` for all flags.
 
 ### Automatic CPU and GPU test
 
@@ -107,7 +130,7 @@ swift SensorReport.swift --save
 
 Open `FormnilKit-snapshot.md` with TextEdit. The table lists candidate keys, encoding and median temperature in °C. A snapshot helps establish which keys exist. It cannot identify the component behind each key.
 
-In any mode, omit `--save` to print the report in Terminal. The tool never replaces an existing report. Rename the previous file before repeating a run.
+For a direct snapshot in Terminal, use `--snapshot` without `--save`. The tool never replaces an existing report. Rename the previous file before repeating a run.
 
 ### Guided comparison
 
